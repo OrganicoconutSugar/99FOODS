@@ -12,8 +12,10 @@ import { supabase } from '../../lib/supabase'
 import { Upload, X, ZoomIn, ZoomOut, Check, RotateCw } from 'lucide-react'
 import toast from 'react-hot-toast'
 
-// ── helper: crop canvas ──────────────────────────────────────────────────────
-async function getCroppedBlob(imageSrc, pixelCrop) {
+// ── helper: crop canvas (mendukung rotasi + downscale agar muat batas 2 MB server) ──
+const MAX_OUTPUT_PX = 1024
+
+async function getCroppedBlob(imageSrc, pixelCrop, rotation = 0) {
   const image = await new Promise((res, rej) => {
     const img = new Image()
     img.addEventListener('load', () => res(img))
@@ -21,20 +23,40 @@ async function getCroppedBlob(imageSrc, pixelCrop) {
     img.src = imageSrc
   })
 
+  const rad = (rotation * Math.PI) / 180
+  const sin = Math.abs(Math.sin(rad))
+  const cos = Math.abs(Math.cos(rad))
+  const w = image.naturalWidth
+  const h = image.naturalHeight
+  const outW = Math.floor(w * cos + h * sin)
+  const outH = Math.floor(w * sin + h * cos)
+
+  const tmp = document.createElement('canvas')
+  tmp.width  = outW
+  tmp.height = outH
+  const tctx = tmp.getContext('2d')
+  tctx.translate(outW / 2, outH / 2)
+  tctx.rotate(rad)
+  tctx.drawImage(image, -w / 2, -h / 2)
+
+  const scale = Math.min(1, MAX_OUTPUT_PX / Math.max(pixelCrop.width, pixelCrop.height))
+  const targetW = Math.max(1, Math.round(pixelCrop.width * scale))
+  const targetH = Math.max(1, Math.round(pixelCrop.height * scale))
+
   const canvas  = document.createElement('canvas')
   const ctx     = canvas.getContext('2d')
-  canvas.width  = pixelCrop.width
-  canvas.height = pixelCrop.height
+  canvas.width  = targetW
+  canvas.height = targetH
 
   ctx.drawImage(
-    image,
+    tmp,
     pixelCrop.x, pixelCrop.y,
     pixelCrop.width, pixelCrop.height,
     0, 0,
-    pixelCrop.width, pixelCrop.height,
+    targetW, targetH,
   )
 
-  return new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.88))
+  return new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.85))
 }
 
 // ── CropModal ────────────────────────────────────────────────────────────────
@@ -50,7 +72,7 @@ function CropModal({ src, onConfirm, onCancel, uploading }) {
 
   const handleConfirm = async () => {
     if (!croppedAreaPixels) return
-    const blob = await getCroppedBlob(src, croppedAreaPixels)
+    const blob = await getCroppedBlob(src, croppedAreaPixels, rotation)
     onConfirm(blob)
   }
 
@@ -208,7 +230,7 @@ export default function ImageCropper({ value, onChange }) {
           /* Preview foto yang sudah ada */
           <div className="relative w-full h-36 rounded-lg overflow-hidden border border-gray-100 group">
             <img src={value} alt="preview" className="w-full h-full object-cover" />
-            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
+            <div className="absolute inset-0 bg-black/20 sm:bg-black/0 sm:group-hover:bg-black/20 transition-colors flex items-center justify-center gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
               <button
                 type="button"
                 onClick={() => inputRef.current?.click()}

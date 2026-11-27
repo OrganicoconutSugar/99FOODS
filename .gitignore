@@ -59,4 +59,5 @@ coverage/
 *.local
 *.tgz
 .cache/
+.codebase-memory/
 reset_storage.js

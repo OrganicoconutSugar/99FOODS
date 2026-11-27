@@ -16,6 +16,9 @@ export function AuthProvider({ children }) {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (sessionStorage.getItem(DEMO_SESSION_KEY) !== '1') setUser(session?.user ?? null)
       setLoading(false)
+    }).catch(() => {
+      setUser(null)
+      setLoading(false)
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -36,6 +39,7 @@ export function AuthProvider({ children }) {
     }
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw error
+    setUser(data.user)
     return data
   }
 
@@ -48,6 +52,7 @@ export function AuthProvider({ children }) {
     }
     const { error } = await supabase.auth.signOut()
     if (error) throw error
+    setUser(null)
   }
 
   // Upload avatar ke bucket menu-images/avatars/{userId}.jpg (overwrite),
@@ -55,12 +60,12 @@ export function AuthProvider({ children }) {
   const uploadAvatar = async (blob) => {
     if (!user) throw new Error('Belum login')
     const path = `avatars/${user.id}.jpg`
-    const { error: upErr } = await supabase.storage
+    const { data: upData, error: upErr } = await supabase.storage
       .from('menu-images')
       .upload(path, blob, { contentType: 'image/jpeg', cacheControl: '3600', upsert: true })
     if (upErr) throw upErr
 
-    const { data: urlData } = supabase.storage.from('menu-images').getPublicUrl(path)
+    const { data: urlData } = supabase.storage.from('menu-images').getPublicUrl(upData?.path || path)
     const url = isDemo ? urlData.publicUrl : `${urlData.publicUrl}?t=${Date.now()}`
 
     if (isDemo) {

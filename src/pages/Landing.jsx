@@ -6,13 +6,10 @@ import packagedFood from '../assets/landing/produk-kemasan.jpg'
 import bowlFood from '../assets/landing/sajian-mangkuk.jpg'
 import foodCollection from '../assets/landing/aneka-produk.jpg'
 import foodPromo from '../assets/landing/promo-99foods.png'
-import squarePastry from '../assets/landing/cutout-pastry-square.png'
-import pastel from '../assets/landing/cutout-pastel.png'
-import dimsum from '../assets/landing/cutout-dimsum.png'
 import './Landing.css'
 
-const INTRO_EXIT_MS = 780
-const INTRO_VIDEO = '/videos/99foods-intro-landscape.mp4'
+const INTRO_PLAY_MS = 2600
+const INTRO_EXIT_MS = 650
 
 const slides = [
   {
@@ -67,7 +64,7 @@ const slides = [
 
 function LandingIntro({ onComplete }) {
   const [isExiting, setIsExiting] = useState(false)
-  const [isMuted, setIsMuted] = useState(true)
+  const playTimer = useRef(null)
   const finishTimer = useRef(null)
   const isFinishing = useRef(false)
 
@@ -80,33 +77,24 @@ function LandingIntro({ onComplete }) {
     finishTimer.current = window.setTimeout(onComplete, reduceMotion ? 30 : INTRO_EXIT_MS)
   }, [onComplete])
 
-  useEffect(() => () => {
-    if (finishTimer.current) window.clearTimeout(finishTimer.current)
-  }, [])
+  useEffect(() => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    playTimer.current = window.setTimeout(finishIntro, reduceMotion ? 300 : INTRO_PLAY_MS)
+    return () => {
+      if (playTimer.current) window.clearTimeout(playTimer.current)
+      if (finishTimer.current) window.clearTimeout(finishTimer.current)
+    }
+  }, [finishIntro])
 
   return (
-    <section className={`landing-intro${isExiting ? ' is-exiting' : ''}`} aria-label="Video pembuka 99Foods">
-      <video
-        className="landing-intro-video"
-        src={INTRO_VIDEO}
-        autoPlay
-        muted={isMuted}
-        playsInline
-        preload="auto"
-        onEnded={finishIntro}
-        onError={finishIntro}
-      />
-
+    <section className={`landing-intro${isExiting ? ' is-exiting' : ''}`} aria-label="Intro 99Foods">
       <div className="landing-intro-top" aria-hidden="true">
-        <span>99FOODS</span>
-        <span>Rasa yang dekat</span>
+        <span>99Foods</span>
+        <span>One Bite At A Time</span>
       </div>
 
-      <div className="landing-intro-controls">
-        <button type="button" onClick={() => setIsMuted((muted) => !muted)}>
-          {isMuted ? 'Nyalakan suara' : 'Matikan suara'}
-        </button>
-        <button type="button" onClick={finishIntro}>Lewati intro</button>
+      <div className="landing-intro-stage">
+        <img className="landing-intro-logo" src={logo} alt="Logo 99Foods" />
       </div>
     </section>
   )
@@ -164,7 +152,7 @@ export default function Landing() {
       <header className="landing-header">
         <Link to="/" className="landing-brand" aria-label="99Foods, kembali ke awal" onClick={() => goTo(0)}>
           <img src={logo} alt="" />
-          <span>99FOODS <b>|</b> 99FOODS</span>
+          <span>99Foods <b>|</b> One Bite At A Time</span>
         </Link>
         <Link className="landing-login" to="/login">Login Kasir <ArrowUpRight size={16} aria-hidden="true" /></Link>
       </header>
@@ -182,17 +170,15 @@ export default function Landing() {
               </div>
             </div>
             <div className="landing-art" aria-label={`Foto ${slide.caption}`}>
-              <div className="landing-art-backdrop" style={{ backgroundImage: index === active ? `url(${slide.image})` : undefined }} aria-hidden="true" />
-              <div className="landing-art-number" aria-hidden="true">{slide.art}</div>
-              <figure className="landing-photo-slot has-image">
-                <img src={slide.image} alt={slide.imageAlt} loading={index === 0 ? 'eager' : 'lazy'} decoding="async" />
-                <figcaption><span>{slide.photoLabel}</span><span>99 / {slide.art}</span></figcaption>
-              </figure>
-              <img className="landing-snack landing-snack--square" src={squarePastry} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-              <img className="landing-snack landing-snack--pastel" src={pastel} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-              <img className="landing-snack landing-snack--dimsum" src={dimsum} alt="" aria-hidden="true" loading="lazy" decoding="async" />
-              <span className="landing-art-kicker" aria-hidden="true">RASA • CERITA • 99FOODS</span>
-              <span className="landing-art-wordmark">99FOODS</span>
+              <img
+                className="landing-art-photo"
+                src={slide.image}
+                alt={slide.imageAlt}
+                loading={index === 0 ? 'eager' : 'lazy'}
+                decoding="async"
+              />
+              <span className="landing-art-kicker" aria-hidden="true">{slide.photoLabel} • 99 / {slide.art}</span>
+              <span className="landing-art-wordmark" aria-hidden="true">99FOODS</span>
             </div>
           </section>
         ))}

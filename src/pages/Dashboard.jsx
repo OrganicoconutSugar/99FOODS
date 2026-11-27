@@ -52,59 +52,38 @@ export default function Dashboard() {
 
   useEffect(() => {
     fetchAll()
+    const onRefresh = () => fetchAll({ silent: true })
     const channel = supabase
       .channel('dashboard-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'transaksi' }, () => fetchAll())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pembelian_bahan' }, () => fetchAll())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pengeluaran_operasional' }, () => fetchAll())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'menu' }, () => fetchLowStock())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'transaksi' }, onRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pembelian_bahan' }, onRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pengeluaran_operasional' }, onRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'menu' }, onRefresh)
       .subscribe()
     return () => supabase.removeChannel(channel)
   }, [period])
 
-  const fetchAll = async () => {
+  const fetchAll = async ({ silent = false } = {}) => {
     const request = ++latestFetch.current
-    setLoading(true)
+    if (!silent) setLoading(true)
     setFetchError('')
     try {
       const workflowReady = await hasPosWorkflowSchema(supabase)
       if (request === latestFetch.current) setLegacySchema(!workflowReady)
       await Promise.all([
-        fetchStats(request, workflowReady), fetchChart(request, workflowReady),
-        fetchTopMenu(request, workflowReady), fetchLowStock(request), fetchRecentTrx(request, workflowReady),
+        fetchFinancials(request, workflowReady),
+        fetchTopMenu(request, workflowReady),
+        fetchLowStock(request),
+        fetchRecentTrx(request, workflowReady),
       ])
     } catch (error) {
       if (request === latestFetch.current) setFetchError(error.message || 'Gagal memuat dashboard')
     } finally {
-      if (request === latestFetch.current) setLoading(false)
+      if (!silent && request === latestFetch.current) setLoading(false)
     }
   }
 
-  const fetchStats = async (request, workflowReady) => {
-    const { fromDate, toDate } = getRange(period)
-    const refundRange = refundTimeRange(fromDate, toDate)
-    const [trx, refunds, bahan, ops] = await Promise.all([
-      fetchAllRows(() => {
-        let query = supabase.from('transaksi').select('id, total_omset')
-          .gte('tanggal', fromDate).lte('tanggal', toDate)
-        if (workflowReady) query = query.in('payment_status', ['lunas', 'refund'])
-        return query.order('id')
-      }),
-      workflowReady ? fetchAllRows(() => supabase.from('transaksi').select('id, total_omset')
-        .eq('payment_status', 'refund').gte('refunded_at', refundRange.from).lt('refunded_at', refundRange.through).order('id')) : Promise.resolve([]),
-      fetchAllRows(() => supabase.from('pembelian_bahan').select('id, total')
-        .gte('tanggal', fromDate).lte('tanggal', toDate).order('id')),
-      fetchAllRows(() => supabase.from('pengeluaran_operasional').select('id, jumlah')
-        .gte('tanggal', fromDate).lte('tanggal', toDate).order('id')),
-    ])
-    const totalOmset = netOmset(trx, refunds)
-    const totalBeli = bahan.reduce((s, r) => s + Number(r.total || 0), 0)
-    const totalOps = ops.reduce((s, r) => s + Number(r.jumlah || 0), 0)
-    if (request === latestFetch.current) setStats({ omset: totalOmset, modal: totalBeli, operasional: totalOps,
-      untung: totalOmset - totalBeli - totalOps, transaksi: trx.length })
-  }
-
-  const fetchChart = async (request, workflowReady) => {
+  const fetchFinancials = async (request, workflowReady) => {
     const days = period === 'today' ? 1 : period === 'week' ? 7 : new Date().getDate()
     const { fromDate, toDate } = getRange(period)
     const refundRange = refundTimeRange(fromDate, toDate)
@@ -122,6 +101,10 @@ export default function Dashboard() {
       fetchAllRows(() => supabase.from('pengeluaran_operasional').select('id, tanggal, jumlah')
         .gte('tanggal', fromDate).lte('tanggal', toDate).order('id')),
     ])
+
+    const totalOmset = netOmset(trx, refunds)
+    const totalBeli = beli.reduce((s, r) => s + Number(r.total || 0), 0)
+    const totalOps = ops.reduce((s, r) => s + Number(r.jumlah || 0), 0)
 
     const map = {}
     for (let i = days - 1; i >= 0; i--) {
@@ -143,12 +126,18 @@ export default function Dashboard() {
     })
 
     const colors = chartThemeColors(chartSettings.settings.theme)
-    if (request === latestFetch.current) setChartData(Object.values(map).map(d => ({
-      ...d,
-      label: format(new Date(d.tanggal + 'T00:00:00'), 'd MMM', { locale: localeId }),
-      untung: d.omset - d.modal - d.operasional,
-      colors,
-    })))
+    if (request === latestFetch.current) {
+      setStats({
+        omset: totalOmset, modal: totalBeli, operasional: totalOps,
+        untung: totalOmset - totalBeli - totalOps, transaksi: trx.length,
+      })
+      setChartData(Object.values(map).map(d => ({
+        ...d,
+        label: format(new Date(d.tanggal + 'T00:00:00'), 'd MMM', { locale: localeId }),
+        untung: d.omset - d.modal - d.operasional,
+        colors,
+      })))
+    }
   }
 
   const fetchTopMenu = async (request, workflowReady) => {

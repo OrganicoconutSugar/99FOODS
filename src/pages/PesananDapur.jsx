@@ -21,9 +21,9 @@ export default function PesananDapur() {
   const [busyId, setBusyId] = useState(null)
   const latestFetch = useRef(0)
 
-  const fetchOrders = async () => {
+  const fetchOrders = async ({ silent = false } = {}) => {
     const request = ++latestFetch.current
-    setLoading(true)
+    if (!silent) setLoading(true)
     try {
       const workflowReady = await hasPosWorkflowSchema(supabase)
       if (request !== latestFetch.current) return
@@ -45,14 +45,14 @@ export default function PesananDapur() {
     } catch (fetchError) {
       if (request === latestFetch.current) setError(fetchError.message || 'Gagal memuat pesanan')
     } finally {
-      if (request === latestFetch.current) setLoading(false)
+      if (!silent && request === latestFetch.current) setLoading(false)
     }
   }
 
   useEffect(() => {
     fetchOrders()
     const channel = supabase.channel('pesanan-dapur-rt')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'transaksi' }, fetchOrders)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'transaksi' }, () => fetchOrders({ silent: true }))
       .subscribe()
     return () => { latestFetch.current++; supabase.removeChannel(channel) }
   }, [])

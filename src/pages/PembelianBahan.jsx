@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { fetchAllRows } from '../lib/fetchAllRows'
 import { formatRupiah, formatTanggal, toInputDate } from '../utils/format'
 import Card from '../components/ui/Card'
 import Button from '../components/ui/Button'
@@ -12,16 +13,17 @@ import toast from 'react-hot-toast'
 const SATUAN     = ['gram', 'kg', 'ml', 'liter', 'pcs', 'butir', 'pack']
 const KATEGORI_OPS = ['Gas', 'Kemasan', 'Listrik', 'Transportasi', 'Operasional Lainnya']
 
-const emptyBahan = { nama_bahan: '', jumlah: '', satuan: 'gram', harga_per_satuan: '', tanggal: toInputDate(), catatan: '' }
-const emptyOps   = { keterangan: '', kategori: 'Gas', jumlah: '', tanggal: toInputDate(), catatan: '' }
+const createEmptyBahan = () => ({ nama_bahan: '', jumlah: '', satuan: 'gram', harga_per_satuan: '', tanggal: toInputDate(), catatan: '' })
+const createEmptyOps   = () => ({ keterangan: '', kategori: 'Gas', jumlah: '', tanggal: toInputDate(), catatan: '' })
 
 export default function PembelianBahan() {
   const [tab, setTab]           = useState('bahan')
   const [pembelian, setPembelian] = useState([])
   const [pengeluaran, setPengeluaran] = useState([])
   const [loading, setLoading]   = useState(true)
+  const [fetchError, setFetchError] = useState('')
   const [modal, setModal]       = useState(false)
-  const [form, setForm]         = useState(emptyBahan)
+  const [form, setForm]         = useState(createEmptyBahan)
   const [saving, setSaving]     = useState(false)
   const [search, setSearch]     = useState('')
 
@@ -29,23 +31,31 @@ export default function PembelianBahan() {
 
   const fetchAll = async () => {
     setLoading(true)
-    const [{ data: pb }, { data: po }] = await Promise.all([
-      supabase.from('pembelian_bahan')
-        .select('*')
-        .order('tanggal', { ascending: false })
-        .order('created_at', { ascending: false }),
-      supabase.from('pengeluaran_operasional')
-        .select('*')
-        .order('tanggal', { ascending: false })
-        .order('created_at', { ascending: false }),
-    ])
-    setPembelian(pb || [])
-    setPengeluaran(po || [])
-    setLoading(false)
+    setFetchError('')
+    try {
+      const [pb, po] = await Promise.all([
+        fetchAllRows(() => supabase.from('pembelian_bahan')
+          .select('*')
+          .order('tanggal', { ascending: false })
+          .order('created_at', { ascending: false })
+          .order('id')),
+        fetchAllRows(() => supabase.from('pengeluaran_operasional')
+          .select('*')
+          .order('tanggal', { ascending: false })
+          .order('created_at', { ascending: false })
+          .order('id')),
+      ])
+      setPembelian(pb)
+      setPengeluaran(po)
+    } catch (err) {
+      setFetchError(err.message || 'Gagal memuat pengeluaran')
+    } finally {
+      setLoading(false)
+    }
   }
 
   const openModal = () => {
-    setForm(tab === 'bahan' ? emptyBahan : emptyOps)
+    setForm(tab === 'bahan' ? createEmptyBahan() : createEmptyOps())
     setModal(true)
   }
 
@@ -168,6 +178,12 @@ export default function PembelianBahan() {
         </div>
       </div>
 
+      {fetchError && (
+        <Card className="text-sm text-red-600" role="alert">
+          Gagal memuat data: {fetchError} <button className="underline" onClick={fetchAll}>Coba lagi</button>
+        </Card>
+      )}
+
       {/* Table */}
       <Card className="p-0 overflow-hidden">
         <div className="overflow-x-auto">
@@ -198,7 +214,7 @@ export default function PembelianBahan() {
                     <td className="px-4 py-2.5">
                       <button
                         onClick={() => handleDeleteBahan(p.id)}
-                        className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-red-50 text-gray-300 hover:text-red-400 transition-all"
+                        className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 p-1.5 rounded-lg hover:bg-red-50 text-gray-300 hover:text-red-400 transition-all"
                         title="Hapus catatan ini"
                       >
                         <Trash2 size={13} />
@@ -233,7 +249,7 @@ export default function PembelianBahan() {
                     <td className="px-4 py-2.5">
                       <button
                         onClick={() => handleDeleteOps(p.id)}
-                        className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-red-50 text-gray-300 hover:text-red-400 transition-all"
+                        className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 p-1.5 rounded-lg hover:bg-red-50 text-gray-300 hover:text-red-400 transition-all"
                         title="Hapus catatan ini"
                       >
                         <Trash2 size={13} />

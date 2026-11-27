@@ -35,8 +35,9 @@
   text-transform: uppercase;
 }
 .app-layout main > div:not(.dashboard-page) h1 {
-  font: 900 clamp(32px, 3.2vw, 48px)/1 Impact, 'Arial Narrow', 'Arial Black', sans-serif;
-  letter-spacing: -.025em;
+  font: 900 clamp(28px, 3vw, 44px)/1.12 Impact, 'Arial Narrow', 'Arial Black', sans-serif;
+  letter-spacing: .035em;
+  word-spacing: .06em;
   text-transform: uppercase;
 }
 .app-layout main > div:not(.dashboard-page) > div:first-child {

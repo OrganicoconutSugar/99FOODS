@@ -5,6 +5,7 @@ import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import toast from 'react-hot-toast'
 import logo from '../assets/element/logo.png'
+import packagedFood from '../assets/landing/produk-kemasan.jpg'
 import { ArrowLeft, ArrowUpRight } from 'lucide-react'
 import './Login.css'
 
@@ -41,9 +42,10 @@ export default function Login() {
   return (
     <main className="login-page">
       <section className="login-story">
+        <img className="login-story-photo" src={packagedFood} alt="" aria-hidden="true" />
         <Link to="/" className="login-brand" aria-label="Kembali ke 99Foods">
           <img src={logo} alt="" />
-          <span>99FOODS <b>|</b> 99FOODS</span>
+          <span>99Foods <b>|</b> One Bite At A Time</span>
         </Link>
         <div className="login-story-copy">
           <p>UNTUK TIM 99FOODS</p>

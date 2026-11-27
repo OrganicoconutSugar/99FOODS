@@ -13,16 +13,21 @@ export default function AppLayout() {
   useEffect(() => {
     fetchLowStock()
     const channel = supabase
-      .channel('bahan_stok')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'bahan_baku' }, fetchLowStock)
+      .channel('menu_stok')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'menu' }, fetchLowStock)
       .subscribe()
     return () => supabase.removeChannel(channel)
   }, [])
 
   const fetchLowStock = async () => {
     try {
-      const { data } = await supabase.from('bahan_baku').select('id, stok, stok_minimum')
-      if (data) setLowStockCount(data.filter(b => b.stok <= b.stok_minimum).length)
+      const { data } = await supabase
+        .from('menu')
+        .select('id, stok_menu')
+        .eq('aktif', true)
+        .not('stok_menu', 'is', null)
+        .lt('stok_menu', 5)
+      if (data) setLowStockCount(data.length)
     } catch {}
   }
 

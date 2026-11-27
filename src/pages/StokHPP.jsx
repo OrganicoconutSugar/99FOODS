@@ -63,7 +63,6 @@ export default function StokHPP() {
         stok_menu:  form.stok_menu !== '' ? parseInt(form.stok_menu) : null,
         gambar_url: gambarUrl || null,
         aktif:      form.aktif,
-        updated_at: new Date().toISOString(),
       }
       if (editing) {
         const { error } = await supabase.from('menu').update(payload).eq('id', editing.id)

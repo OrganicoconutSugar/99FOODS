@@ -64,9 +64,9 @@ export default function Penjualan() {
   }, [])
 
   useEffect(() => {
-    const timer = setTimeout(fetchTransaksi, search ? 250 : 0)
+    const timer = setTimeout(() => fetchTransaksi(page), search ? 250 : 0)
     const ch = supabase.channel('penjualan-rt')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'transaksi' }, () => fetchTransaksi())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'transaksi' }, () => fetchTransaksi(page, { silent: true }))
       .subscribe()
     return () => {
       clearTimeout(timer)
@@ -74,9 +74,9 @@ export default function Penjualan() {
     }
   }, [page, search, filterChannel, filterPayment])
 
-  const fetchTransaksi = async (currentPage = page) => {
+  const fetchTransaksi = async (currentPage = page, { silent = false } = {}) => {
     const request = ++latestFetch.current
-    setLoading(true)
+    if (!silent) setLoading(true)
     setFetchError('')
     let ready
     try {
@@ -84,7 +84,7 @@ export default function Penjualan() {
     } catch (error) {
       if (request === latestFetch.current) {
         setFetchError(error.message || 'Gagal memeriksa database')
-        setLoading(false)
+        if (!silent) setLoading(false)
       }
       return
     }
@@ -106,7 +106,7 @@ export default function Penjualan() {
       setTransaksi(data || [])
       setTotalRows(count || 0)
     }
-    setLoading(false)
+    if (!silent) setLoading(false)
   }
 
   const fetchMenus = async () => {
@@ -277,7 +277,7 @@ export default function Penjualan() {
                 <tr><td colSpan={9} className="text-center py-10 text-gray-300 text-sm">Memuat...</td></tr>
               ) : fetchError ? (
                 <tr><td colSpan={9} className="text-center py-10 text-red-500 text-sm">
-                  Gagal memuat transaksi: {fetchError} <button className="underline" onClick={fetchTransaksi}>Coba lagi</button>
+                  Gagal memuat transaksi: {fetchError} <button className="underline" onClick={() => fetchTransaksi(page)}>Coba lagi</button>
                 </td></tr>
               ) : transaksi.length === 0 ? (
                 <tr>

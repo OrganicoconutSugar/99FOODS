@@ -13,26 +13,51 @@
   justify-content: space-between;
   overflow: hidden;
   padding: clamp(20px, 3vw, 42px);
-  background: #5c835c;
+  background: #232a22;
   color: #fff;
+}
+.login-story-photo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.login-story::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgb(18 22 18 / .48) 0%,
+    rgb(18 22 18 / .42) 48%,
+    rgb(14 17 14 / .62) 100%
+  );
+  box-shadow: inset 0 0 100px rgb(10 12 10 / .42);
+  pointer-events: none;
 }
 .login-brand {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   align-self: flex-start;
-  gap: 7px;
-  padding: 5px 14px 5px 5px;
-  background: #fff;
+  gap: 8px;
+  padding: 5px 15px 5px 6px;
+  background: rgb(255 255 255 / .92);
+  backdrop-filter: blur(14px);
   color: #292b27;
   text-decoration: none;
-  font: 900 clamp(12px, 1.2vw, 18px)/1 Arial, Helvetica, sans-serif;
-  letter-spacing: -.045em;
+  font: 700 clamp(12px, 1.1vw, 15px)/1 'Inter', Arial, Helvetica, sans-serif;
+  letter-spacing: .02em;
 }
-.login-brand img { width: 34px; height: 34px; object-fit: contain; }
-.login-brand b { color: #5c835c; padding: 0 3px; }
-.login-story-copy { position: relative; z-index: 1; padding: 50px 0; }
+.login-brand img { width: 34px; height: 34px; object-fit: contain; flex-shrink: 0; }
+.login-brand b { color: #5c835c; padding: 0 5px; font-weight: 400; }
+.login-story-copy { position: relative; z-index: 2; padding: 50px 0; text-shadow: 0 2px 18px rgb(0 0 0 / .35); }
 .login-story-copy p,
 .login-eyebrow,
 .login-back,
@@ -42,8 +67,9 @@
 }
 .login-story-copy h1,
 .login-content h2 {
-  font: 900 clamp(68px, 8vw, 140px)/.84 Impact, 'Arial Narrow', 'Arial Black', sans-serif;
-  letter-spacing: -.05em;
+  font: 900 clamp(52px, 6.4vw, 112px)/1.06 Impact, 'Arial Narrow', 'Arial Black', sans-serif;
+  letter-spacing: .035em;
+  word-spacing: .06em;
   text-transform: uppercase;
 }
 .login-story-copy h1 { margin: 22px 0; }
@@ -52,13 +78,14 @@
   max-width: 360px;
   font: 16px/1.45 'Courier New', monospace;
 }
-.login-back { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; color: #fff; text-decoration: none; }
+.login-back { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; color: #fff; text-decoration: none; text-shadow: 0 1px 10px rgb(0 0 0 / .4); }
 .login-back:hover { text-decoration: underline; }
 .login-story > strong {
   position: absolute;
+  z-index: 1;
   right: -25px;
   bottom: -120px;
-  color: rgb(255 255 255 / .1);
+  color: rgb(255 255 255 / .12);
   font: 900 clamp(350px, 44vw, 700px)/1 Impact, 'Arial Black', sans-serif;
   letter-spacing: -.1em;
   pointer-events: none;
@@ -72,7 +99,7 @@
 }
 .login-content { width: 100%; max-width: 460px; }
 .login-eyebrow { color: #5c835c; }
-.login-content h2 { margin: 14px 0 18px; font-size: clamp(60px, 6vw, 96px); }
+.login-content h2 { margin: 14px 0 18px; font-size: clamp(46px, 5vw, 84px); line-height: 1.08; }
 .login-lead { margin-bottom: 30px; color: #6b7280; font: 14px/1.5 'Courier New', monospace; }
 .login-form { padding-top: 24px; border-top: 2px solid #5c835c; }
 .login-form label { color: #4b5563; font: 700 11px/1.4 'Courier New', monospace; text-transform: uppercase; }
@@ -87,13 +114,13 @@
   .login-page { grid-template-columns: 1fr; }
   .login-story { min-height: 360px; }
   .login-story-copy { padding: 25px 0; }
-  .login-story-copy h1 { font-size: 64px; margin: 12px 0; }
+  .login-story-copy h1 { font-size: 52px; margin: 12px 0; }
   .login-story > strong { right: 10px; bottom: -100px; font-size: 360px; }
   .login-form-side { padding: 40px 24px; }
 }
 @media (max-width: 480px) {
   .login-story { min-height: 310px; }
-  .login-story-copy h1 { font-size: 50px; }
+  .login-story-copy h1 { font-size: 42px; }
   .login-story-copy > span { font-size: 12px; }
-  .login-content h2 { font-size: 65px; }
+  .login-content h2 { font-size: 48px; }
 }

@@ -34,18 +34,23 @@ async function getCroppedBlob(imageSrc, pixelCrop, rotation) {
   tctx.rotate(rad)
   tctx.drawImage(image, -w / 2, -h / 2)
 
+  const MAX_AVATAR_PX = 512
+  const scale = Math.min(1, MAX_AVATAR_PX / Math.max(pixelCrop.width, pixelCrop.height))
+  const targetW = Math.max(1, Math.round(pixelCrop.width * scale))
+  const targetH = Math.max(1, Math.round(pixelCrop.height * scale))
+
   const canvas = document.createElement('canvas')
-  canvas.width  = pixelCrop.width
-  canvas.height = pixelCrop.height
+  canvas.width  = targetW
+  canvas.height = targetH
   const ctx = canvas.getContext('2d')
   ctx.drawImage(
     tmp,
     pixelCrop.x, pixelCrop.y,
     pixelCrop.width, pixelCrop.height,
     0, 0,
-    pixelCrop.width, pixelCrop.height,
+    targetW, targetH,
   )
-  return new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.9))
+  return new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.88))
 }
 
 function CropModal({ src, onConfirm, onCancel, uploading }) {

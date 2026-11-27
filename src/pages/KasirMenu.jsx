@@ -24,15 +24,24 @@ function ItemPopup({ menu, onClose, onAddToCart }) {
   const dialogRef = useDialogFocus(true, onClose)
 
   useEffect(() => {
+    let active = true
     setStok(menu.stok_menu ?? null)
     const ch = supabase
       .channel(`stok-${menu.id}`)
       .on('postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'menu', filter: `id=eq.${menu.id}` },
-        p => setStok(p.new.stok_menu ?? null))
+        async p => {
+          if (!active) return
+          if (p?.new) {
+            setStok(p.new.stok_menu ?? null)
+            return
+          }
+          const { data } = await supabase.from('menu').select('stok_menu').eq('id', menu.id).single()
+          if (active && data) setStok(data.stok_menu ?? null)
+        })
       .subscribe()
-    return () => supabase.removeChannel(ch)
-  }, [menu.id])
+    return () => { active = false; supabase.removeChannel(ch) }
+  }, [menu.id, menu.stok_menu])
 
   const habis = stok !== null && stok <= 0
 
@@ -444,18 +453,18 @@ export default function KasirMenu() {
       console.error('Gagal memeriksa skema POS:', error)
     })
     const ch = supabase.channel('kasir-rt')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'menu' }, fetchMenus)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'menu' }, () => fetchMenus({ silent: true }))
       .subscribe()
     return () => supabase.removeChannel(ch)
   }, [])
 
-  const fetchMenus = async () => {
-    setLoading(true)
+  const fetchMenus = async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true)
     setFetchError('')
     const { data, error } = await supabase.from('menu').select('*').eq('aktif', true).order('kategori').order('nama')
     if (error) setFetchError(error.message)
     else setMenus(data || [])
-    setLoading(false)
+    if (!silent) setLoading(false)
   }
 
   const kategoriList = [KATEGORI_ALL, ...new Set(menus.map(m => m.kategori))]

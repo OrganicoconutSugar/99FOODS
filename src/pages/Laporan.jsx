@@ -42,18 +42,18 @@ export default function Laporan() {
   useEffect(() => {
     fetchAll()
     const channel = supabase.channel('laporan-transaksi-rt')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'transaksi' }, fetchAll)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'transaksi' }, () => fetchAll({ silent: true }))
       .subscribe()
     return () => supabase.removeChannel(channel)
   }, [dateFrom, dateTo])
 
-  const fetchAll = async () => {
+  const fetchAll = async ({ silent = false } = {}) => {
     const request = ++latestFetch.current
-    setLoading(true)
+    if (!silent) setLoading(true)
     setFetchError('')
     if (!dateFrom || !dateTo || dateFrom > dateTo) {
       setFetchError('Pilih rentang tanggal yang valid')
-      setLoading(false)
+      if (!silent) setLoading(false)
       return
     }
     try {
@@ -116,7 +116,7 @@ export default function Laporan() {
     } catch (error) {
       if (request === latestFetch.current) setFetchError(error.message || 'Gagal memuat laporan')
     } finally {
-      if (request === latestFetch.current) setLoading(false)
+      if (!silent && request === latestFetch.current) setLoading(false)
     }
   }
 
