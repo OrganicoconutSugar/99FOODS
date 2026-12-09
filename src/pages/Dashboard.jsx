@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { fetchAllRows } from '../lib/fetchAllRows'
 import { hasPosWorkflowSchema } from '../lib/posSchema'
-import { useAuth } from '../context/AuthContext'
-import { refundTimeRange, jakartaDate, netOmset } from '../lib/cashLedger'
+import { refundTimeRange, jakartaDate, isPreorderTransaction, splitOmsetBySource } from '../lib/cashLedger'
 import { formatRupiah, formatTanggal } from '../utils/format'
 import StatCard from '../components/ui/StatCard'
 import Card from '../components/ui/Card'
@@ -24,6 +23,12 @@ const PERIODS = [
   { label: 'Bulan Ini', value: 'month' },
 ]
 
+const SOURCE_FILTERS = [
+  { label: 'Semua', value: 'semua' },
+  { label: 'Kasir', value: 'kasir' },
+  { label: 'Pre-Order', value: 'po' },
+]
+
 function getRange(period) {
   const now = new Date()
   const start = period === 'today' ? startOfDay(now) : period === 'week' ? startOfDay(subDays(now, 6)) : startOfMonth(now)
@@ -36,9 +41,13 @@ function chartThemeColors(theme) {
 }
 
 export default function Dashboard() {
-  const { isDemo } = useAuth()
   const [period, setPeriod] = useState('week')
-  const [stats, setStats] = useState({ omset: 0, modal: 0, operasional: 0, untung: 0, transaksi: 0 })
+  const [sourceFilter, setSourceFilter] = useState('semua')
+  const [stats, setStats] = useState({
+    omset: 0, omsetKasir: 0, omsetPo: 0,
+    modal: 0, operasional: 0, untung: 0,
+    transaksi: 0, transaksiKasir: 0, transaksiPo: 0,
+  })
   const [chartData, setChartData] = useState([])
   const [topMenu, setTopMenu] = useState([])
   const [lowStock, setLowStock] = useState([])
@@ -89,12 +98,12 @@ export default function Dashboard() {
     const refundRange = refundTimeRange(fromDate, toDate)
     const [trx, refunds, beli, ops] = await Promise.all([
       fetchAllRows(() => {
-        let query = supabase.from('transaksi').select('id, tanggal, total_omset')
+        let query = supabase.from('transaksi').select('id, kode, tanggal, total_omset')
           .gte('tanggal', fromDate).lte('tanggal', toDate)
         if (workflowReady) query = query.in('payment_status', ['lunas', 'refund'])
         return query.order('id')
       }),
-      workflowReady ? fetchAllRows(() => supabase.from('transaksi').select('id, refunded_at, total_omset')
+      workflowReady ? fetchAllRows(() => supabase.from('transaksi').select('id, kode, refunded_at, total_omset')
         .eq('payment_status', 'refund').gte('refunded_at', refundRange.from).lt('refunded_at', refundRange.through).order('id')) : Promise.resolve([]),
       fetchAllRows(() => supabase.from('pembelian_bahan').select('id, tanggal, total')
         .gte('tanggal', fromDate).lte('tanggal', toDate).order('id')),
@@ -102,21 +111,30 @@ export default function Dashboard() {
         .gte('tanggal', fromDate).lte('tanggal', toDate).order('id')),
     ])
 
-    const totalOmset = netOmset(trx, refunds)
+    const split = splitOmsetBySource(trx, refunds)
+    const totalOmset = split.totalOmset
     const totalBeli = beli.reduce((s, r) => s + Number(r.total || 0), 0)
     const totalOps = ops.reduce((s, r) => s + Number(r.jumlah || 0), 0)
 
     const map = {}
     for (let i = days - 1; i >= 0; i--) {
       const d = format(subDays(new Date(), i), 'yyyy-MM-dd')
-      map[d] = { tanggal: d, omset: 0, modal: 0, operasional: 0 }
+      map[d] = { tanggal: d, omset: 0, omsetKasir: 0, omsetPo: 0, modal: 0, operasional: 0 }
     }
     trx?.forEach(r => {
-      if (map[r.tanggal]) map[r.tanggal].omset += Number(r.total_omset || 0)
+      if (!map[r.tanggal]) return
+      const amount = Number(r.total_omset || 0)
+      map[r.tanggal].omset += amount
+      if (isPreorderTransaction(r)) map[r.tanggal].omsetPo += amount
+      else map[r.tanggal].omsetKasir += amount
     })
     refunds.forEach(r => {
       const date = jakartaDate(r.refunded_at)
-      if (map[date]) map[date].omset -= Number(r.total_omset || 0)
+      if (!map[date]) return
+      const amount = Number(r.total_omset || 0)
+      map[date].omset -= amount
+      if (isPreorderTransaction(r)) map[date].omsetPo -= amount
+      else map[date].omsetKasir -= amount
     })
     beli?.forEach(r => {
       if (map[r.tanggal]) map[r.tanggal].modal += Number(r.total || 0)
@@ -128,8 +146,15 @@ export default function Dashboard() {
     const colors = chartThemeColors(chartSettings.settings.theme)
     if (request === latestFetch.current) {
       setStats({
-        omset: totalOmset, modal: totalBeli, operasional: totalOps,
-        untung: totalOmset - totalBeli - totalOps, transaksi: trx.length,
+        omset: totalOmset,
+        omsetKasir: split.kasirOmset,
+        omsetPo: split.poOmset,
+        modal: totalBeli,
+        operasional: totalOps,
+        untung: totalOmset - totalBeli - totalOps,
+        transaksi: trx.length,
+        transaksiKasir: split.kasirCount,
+        transaksiPo: split.poCount,
       })
       setChartData(Object.values(map).map(d => ({
         ...d,
@@ -182,7 +207,9 @@ export default function Dashboard() {
 
   const colors = chartThemeColors(chartSettings.settings.theme)
   const showOmset = chartSettings.settings.series.omset
-  const showUntung = chartSettings.settings.series.untung
+  const showUntung = chartSettings.settings.series.untung && sourceFilter === 'semua'
+  const activeOmsetKey = sourceFilter === 'kasir' ? 'omsetKasir' : sourceFilter === 'po' ? 'omsetPo' : 'omset'
+  const activeOmsetName = sourceFilter === 'kasir' ? 'Omset Kasir Langsung' : sourceFilter === 'po' ? 'Omset Pre-Order (PO)' : 'Omset Total'
 
   return (
     <div className="dashboard-page">
@@ -192,7 +219,6 @@ export default function Dashboard() {
           <p className="dashboard-eyebrow">99FOODS / RINGKASAN USAHA</p>
           <h1>DASH<br />BOARD<span>.</span></h1>
           <p className="dashboard-intro">Ringkasan keuangan dan performa usaha dalam satu pandangan.</p>
-          {isDemo && <p className="dashboard-demo-note" role="status">MODE DEMO — Semua angka di halaman ini adalah data contoh.</p>}
         </div>
         <div className="dashboard-hero-side">
           <span className="dashboard-hero-number" aria-hidden="true">99</span>
@@ -224,20 +250,55 @@ export default function Dashboard() {
 
       {/* Stats */}
       <div className="dashboard-kpis">
-        <StatCard label="Total Omset" value={formatRupiah(stats.omset)} icon={<DashboardIcon name="revenue" size={54} />} />
+        <StatCard label="Total Omset" value={formatRupiah(stats.omset)} icon={<DashboardIcon name="revenue" size={54} />} sub="kasir + pre-order" />
         <StatCard label="Modal Terpakai" value={formatRupiah(stats.modal)} icon={<DashboardIcon name="expense" size={54} />} />
         <StatCard label="Laba Bersih (Kas)" value={formatRupiah(stats.untung)} icon={<DashboardIcon name="profit" size={54} />} sub="omset - bahan - operasional" />
-        <StatCard label="Transaksi" value={stats.transaksi} icon={<DashboardIcon name="transactions" size={54} />} sub="total transaksi" />
+        <StatCard label="Transaksi" value={stats.transaksi} icon={<DashboardIcon name="transactions" size={54} />} sub={`${stats.transaksiKasir} kasir · ${stats.transaksiPo} PO`} />
+      </div>
+
+      {/* Pemisahan Omset: Kasir Langsung vs Pre-Order (PO) */}
+      <div className="dashboard-omset-split">
+        <div className="dashboard-omset-card">
+          <div>
+            <p className="dashboard-eyebrow">OMSET KASIR LANGSUNG</p>
+            <p className="dashboard-omset-value">{formatRupiah(stats.omsetKasir)}</p>
+            <p className="dashboard-omset-sub">{stats.transaksiKasir} transaksi langsung di kasir (Tunai / QRIS / Ojol)</p>
+          </div>
+          <DashboardIcon name="sales" size={44} />
+        </div>
+        <div className="dashboard-omset-card dashboard-omset-card--po">
+          <div>
+            <p className="dashboard-eyebrow">OMSET PRE-ORDER (PO)</p>
+            <p className="dashboard-omset-value">{formatRupiah(stats.omsetPo)}</p>
+            <p className="dashboard-omset-sub">{stats.transaksiPo} pesanan Pre-Order lunas (QRIS / COD)</p>
+          </div>
+          <DashboardIcon name="preorder" size={44} />
+        </div>
       </div>
 
       {/* Chart + Low Stock */}
       <div className="dashboard-main-grid">
         <Card className="dashboard-chart-panel relative">
-          <div className="relative flex items-center justify-between mb-4">
+          <div className="relative flex flex-wrap items-center justify-between gap-2 mb-4">
             <div><span className="dashboard-panel-kicker">01 / PERFORMA</span><h2>Tren Omset & Laba Kas</h2></div>
-            <div className="relative">
-              <ChartToggleButton bind={chartSettings} />
-              <ChartSettingsPanel bind={chartSettings} />
+            <div className="flex items-center gap-2">
+              <div className="dashboard-source-tabs" role="group" aria-label="Filter sumber omset grafik">
+                {SOURCE_FILTERS.map(f => (
+                  <button
+                    key={f.value}
+                    type="button"
+                    onClick={() => setSourceFilter(f.value)}
+                    aria-pressed={sourceFilter === f.value}
+                    className={sourceFilter === f.value ? 'is-active' : ''}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <div className="relative">
+                <ChartToggleButton bind={chartSettings} />
+                <ChartSettingsPanel bind={chartSettings} />
+              </div>
             </div>
           </div>
           <ResponsiveContainer width="100%" height={chartSettings.settings.height}>
@@ -248,7 +309,7 @@ export default function Dashboard() {
                 <YAxis tickFormatter={v => `${(v/1000).toFixed(0)}k`} tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
                 <Tooltip formatter={v => formatRupiah(v)} contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e5e7eb' }} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                {showOmset && <Bar dataKey="omset" name="Omset" fill={colors.omset} radius={[4, 4, 0, 0]} />}
+                {showOmset && <Bar dataKey={activeOmsetKey} name={activeOmsetName} fill={colors.omset} radius={[4, 4, 0, 0]} />}
                 {showUntung && <Bar dataKey="untung" name="Laba Kas" fill={colors.untung} radius={[4, 4, 0, 0]} />}
               </BarChart>
             ) : chartSettings.settings.type === 'line' ? (
@@ -258,7 +319,7 @@ export default function Dashboard() {
                 <YAxis tickFormatter={v => `${(v/1000).toFixed(0)}k`} tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
                 <Tooltip formatter={v => formatRupiah(v)} contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e5e7eb' }} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                {showOmset && <Line type="monotone" dataKey="omset" name="Omset" stroke={colors.omset} strokeWidth={2} dot={{ r: 3 }} />}
+                {showOmset && <Line type="monotone" dataKey={activeOmsetKey} name={activeOmsetName} stroke={colors.omset} strokeWidth={2} dot={{ r: 3 }} />}
                 {showUntung && <Line type="monotone" dataKey="untung" name="Laba Kas" stroke={colors.untung} strokeWidth={2} dot={{ r: 3 }} />}
               </LineChart>
             ) : (
@@ -282,7 +343,7 @@ export default function Dashboard() {
                 <YAxis tickFormatter={v => `${(v/1000).toFixed(0)}k`} tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false} />
                 <Tooltip formatter={v => formatRupiah(v)} contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e5e7eb' }} />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                {showOmset && <Area type="monotone" dataKey="omset" name="Omset" stroke={colors.omset} fill="url(#gOmset)" strokeWidth={1.5} />}
+                {showOmset && <Area type="monotone" dataKey={activeOmsetKey} name={activeOmsetName} stroke={colors.omset} fill="url(#gOmset)" strokeWidth={1.5} />}
                 {showUntung && <Area type="monotone" dataKey="untung" name="Laba Kas" stroke={colors.untung} fill="url(#gUntung)" strokeWidth={1.5} />}
               </AreaChart>
             )}
@@ -365,7 +426,10 @@ export default function Dashboard() {
                     <p className="text-sm font-medium text-gray-700">{t.kode}</p>
                     <p className="text-xs text-gray-400">{formatTanggal(t.tanggal)}</p>
                   </div>
-                  <Badge variant={channelColor[t.channel] || 'gray'}>{t.channel}</Badge>
+                  <div className="flex items-center gap-1.5">
+                    {isPreorderTransaction(t) && <Badge variant="green">PO</Badge>}
+                    <Badge variant={channelColor[t.channel] || 'gray'}>{t.channel}</Badge>
+                  </div>
                   <div className="text-right flex-shrink-0">
                     <p className="text-sm font-medium text-gray-700">{formatRupiah(t.total_omset)}</p>
                     <p className="text-xs text-sage-600">+{formatRupiah(t.total_untung)}</p>

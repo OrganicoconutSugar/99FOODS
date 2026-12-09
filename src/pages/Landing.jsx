@@ -154,7 +154,10 @@ export default function Landing() {
           <img src={logo} alt="" />
           <span>99Foods <b>|</b> One Bite At A Time</span>
         </Link>
-        <Link className="landing-login" to="/login">Login Kasir <ArrowUpRight size={16} aria-hidden="true" /></Link>
+        <div className="landing-header-actions">
+          <Link className="landing-preorder" to="/preorder">Pre-Order <ArrowUpRight size={15} aria-hidden="true" /></Link>
+          <Link className="landing-login" to="/login">Login Kasir <ArrowUpRight size={16} aria-hidden="true" /></Link>
+        </div>
       </header>
 
       <div className="landing-track" style={{ transform: `translate3d(-${active * 100}%, 0, 0)` }}>
@@ -165,7 +168,13 @@ export default function Landing() {
                 <p className="landing-eyebrow">{slide.eyebrow}</p>
                 <h1>{slide.title}</h1>
                 <p className="landing-subtitle">{slide.subtitle}</p>
-                {index === 0 && <Link className="landing-primary" to="/login">Masuk ke Kasir <ArrowUpRight size={19} aria-hidden="true" /></Link>}
+                {index === 0 && (
+                  <div className="landing-cta-group">
+                    <Link className="landing-primary" to="/preorder">Pre-Order Sekarang <ArrowUpRight size={19} aria-hidden="true" /></Link>
+                    <Link className="landing-secondary" to="/login">Masuk ke Kasir <ArrowUpRight size={17} aria-hidden="true" /></Link>
+                  </div>
+                )}
+                {index === 1 && <Link className="landing-primary" to="/preorder">Lihat Menu Pre-Order <ArrowUpRight size={19} aria-hidden="true" /></Link>}
                 {index === slides.length - 1 && <Link className="landing-primary" to="/login">Buka Dashboard <ArrowUpRight size={19} aria-hidden="true" /></Link>}
               </div>
             </div>

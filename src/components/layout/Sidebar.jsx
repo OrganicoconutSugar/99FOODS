@@ -2,7 +2,6 @@ import { NavLink } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import DashboardIcon from '../ui/DashboardIcon'
 import { useAuth } from '../../context/AuthContext'
-import { resetDemoData } from '../../lib/demoSupabase'
 import toast from 'react-hot-toast'
 import logo from '../../assets/element/logo.png'
 
@@ -12,6 +11,7 @@ const NAV_GROUPS = [
   ] },
   { title: 'Fitur', items: [
     { to: '/menu', icon: 'menu', label: 'Menu' },
+    { to: '/preorder-admin', icon: 'preorder', label: 'Pre-Order (PO)' },
   ] },
   { title: 'Dapur', items: [
     { to: '/stok', icon: 'stock', label: 'Stok Makanan' },
@@ -21,17 +21,12 @@ const NAV_GROUPS = [
   ] },
   { title: 'Analitik', items: [
     { to: '/laporan', icon: 'report', label: 'Laporan' },
+    { to: '/preorder-history', icon: 'preorder', label: 'History PO' },
   ] },
 ]
 
 export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) {
-  const { logout, isDemo } = useAuth()
-
-  const handleResetDemo = () => {
-    if (!window.confirm('Kembalikan semua data demo ke kondisi awal?')) return
-    resetDemoData()
-    window.location.assign('/app')
-  }
+  const { logout } = useAuth()
 
   const handleLogout = async () => {
     try {
@@ -85,14 +80,6 @@ export default function Sidebar({ collapsed, setCollapsed, mobileOpen, setMobile
 
       {/* Footer */}
       <div className="px-2 py-3 border-t border-gray-100">
-        {isDemo && <button
-          onClick={handleResetDemo}
-          className={`w-full flex items-center gap-3 px-3 py-2 text-sm font-medium text-gray-500 hover:bg-sage-50 hover:text-sage-700 ${isCollapsed ? 'justify-center' : ''}`}
-          title={isCollapsed ? 'Reset data demo' : undefined}
-        >
-          <DashboardIcon name="reset" size={30} />
-          {!isCollapsed && <span>Reset data demo</span>}
-        </button>}
         <button
           onClick={handleLogout}
           className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors ${isCollapsed ? 'justify-center' : ''}`}

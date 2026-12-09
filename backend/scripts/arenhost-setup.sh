@@ -232,7 +232,7 @@ else
 fi
 
 stage "Password owner"
-say "Akun owner: fairuzharits@gmail.com. Masukkan password baru langsung di prompt tersembunyi."
+say "Akun owner: owner@99foods.com. Masukkan password baru langsung di prompt tersembunyi."
 php artisan pos:owner
 
 stage "Penyimpanan foto"

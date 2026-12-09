@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { DEMO_EMAIL, DEMO_PASSWORD, useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/AuthContext'
 import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import toast from 'react-hot-toast'
@@ -32,11 +32,6 @@ export default function Login() {
     } finally {
       setLoading(false)
     }
-  }
-
-  const fillDemo = () => {
-    setEmail(DEMO_EMAIL)
-    setPassword(DEMO_PASSWORD)
   }
 
   return (
@@ -86,13 +81,6 @@ export default function Login() {
             </Button>
           </form>
           </div>
-
-        <div className="login-demo border border-sage-200 bg-sage-50 p-4 text-sm text-gray-700">
-          <p className="font-semibold">Coba semua fitur dengan akun demo</p>
-          <p className="mt-1 text-xs text-gray-500">Coba seluruh fitur dengan data contoh lokal yang terpisah dari toko.</p>
-          <p className="mt-3 font-mono text-xs break-all">{DEMO_EMAIL} / {DEMO_PASSWORD}</p>
-          <button type="button" onClick={fillDemo} className="mt-3 border-b-2 border-sage-600 pb-0.5 text-xs font-bold text-sage-700">Isi akun demo</button>
-        </div>
         </div>
         <p className="login-foot">BUMC 99Foods</p>
       </section>

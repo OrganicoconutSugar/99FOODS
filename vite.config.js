@@ -7,6 +7,9 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     host: true,
-    proxy: { '/api': 'http://127.0.0.1:8000' },
+    proxy: {
+      '/api': 'http://127.0.0.1:8000',
+      '/storage': 'http://127.0.0.1:8000',
+    },
   },
 })

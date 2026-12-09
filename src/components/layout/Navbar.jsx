@@ -6,12 +6,12 @@ import { useAuth } from '../../context/AuthContext'
 import AvatarUploader from '../ui/AvatarUploader'
 
 export default function Navbar({ setMobileOpen, lowStockCount = 0 }) {
-  const { user, isDemo } = useAuth()
+  const { user } = useAuth()
   const { pathname } = useLocation()
   const [avatarOpen, setAvatarOpen] = useState(false)
 
   const pageTitle = {
-    '/app': 'DASHBOARD', '/menu': 'MENU', '/stok': 'STOK MAKANAN',
+    '/app': 'DASHBOARD', '/menu': 'MENU', '/preorder-admin': 'PRE-ORDER', '/preorder-history': 'HISTORY PO', '/stok': 'STOK MAKANAN',
     '/pembelian': 'PEMBELIAN BAHAN', '/penjualan': 'TRANSAKSI JUAL',
     '/dapur': 'PESANAN DAPUR', '/laporan': 'LAPORAN',
   }[pathname] || 'DASHBOARD'
@@ -43,7 +43,6 @@ export default function Navbar({ setMobileOpen, lowStockCount = 0 }) {
             </div>
           )}
 
-          {isDemo && <span className="navbar-demo">Mode demo</span>}
           <button
             onClick={() => setAvatarOpen(true)}
             className="w-8 h-8 rounded-full overflow-hidden bg-sage-100 flex items-center justify-center text-xs font-semibold text-sage-700 border border-gray-100 hover:ring-2 hover:ring-sage-200 transition-shadow"

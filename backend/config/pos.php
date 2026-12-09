@@ -1,2 +1,2 @@
 <?php
-return ['owner_email' => env('POS_OWNER_EMAIL', 'fairuzharits@gmail.com')];
+return ['owner_email' => env('POS_OWNER_EMAIL', 'owner@99foods.com')];

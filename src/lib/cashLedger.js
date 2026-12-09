@@ -16,3 +16,25 @@ export function netOmset(sales, refunds) {
   return sales.reduce((sum, row) => sum + Number(row.total_omset || 0), 0)
     - refunds.reduce((sum, row) => sum + Number(row.total_omset || 0), 0)
 }
+
+export function isPreorderTransaction(row) {
+  return String(row?.kode || '').startsWith('TRX-PO-')
+}
+
+export function splitOmsetBySource(sales = [], refunds = []) {
+  const poSales = sales.filter(isPreorderTransaction)
+  const kasirSales = sales.filter(row => !isPreorderTransaction(row))
+  const poRefunds = refunds.filter(isPreorderTransaction)
+  const kasirRefunds = refunds.filter(row => !isPreorderTransaction(row))
+
+  const poOmset = netOmset(poSales, poRefunds)
+  const kasirOmset = netOmset(kasirSales, kasirRefunds)
+
+  return {
+    kasirOmset,
+    kasirCount: kasirSales.length,
+    poOmset,
+    poCount: poSales.length,
+    totalOmset: kasirOmset + poOmset,
+  }
+}

@@ -18,6 +18,7 @@
 .dashboard-icon--expense { background-position: 0% 66.667%; }
 .dashboard-icon--profit { background-position: 33.333% 66.667%; }
 .dashboard-icon--transactions { background-position: 66.667% 66.667%; }
+.dashboard-icon--preorder { background-position: 66.667% 66.667%; }
 .dashboard-icon--warning { background-position: 100% 66.667%; }
 .dashboard-icon--bell { background-position: 0% 100%; }
 .dashboard-icon--settings { background-position: 33.333% 100%; }

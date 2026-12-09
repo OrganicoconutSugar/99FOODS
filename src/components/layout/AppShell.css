@@ -5,7 +5,7 @@
 }
 .dashboard-sidebar.w-14 .sidebar-brand { min-height: 82px; }
 .dashboard-sidebar nav a { gap: 8px; }
-.dashboard-sidebar nav a .dashboard-icon { filter: drop-shadow(0 2px 3px rgb(0 0 0 / .08)); }
+.dashboard-sidebar nav a .dashboard-icon { filter: none; }
 .dashboard-sidebar nav h2 {
   margin-top: 5px;
   color: #7b837a;
@@ -27,13 +27,6 @@
   letter-spacing: .07em;
 }
 .navbar-context span { color: #5c835c; padding: 0 8px; }
-.navbar-demo {
-  padding: 7px 9px;
-  border: 1px solid #cddccd;
-  color: #4a6b4a;
-  font: 700 11px/1 'Courier New', monospace;
-  text-transform: uppercase;
-}
 .app-layout main > div:not(.dashboard-page) h1 {
   font: 900 clamp(28px, 3vw, 44px)/1.12 Impact, 'Arial Narrow', 'Arial Black', sans-serif;
   letter-spacing: .035em;

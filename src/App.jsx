@@ -14,6 +14,9 @@ const PembelianBahan = lazy(() => import('./pages/PembelianBahan'))
 const Penjualan = lazy(() => import('./pages/Penjualan'))
 const PesananDapur = lazy(() => import('./pages/PesananDapur'))
 const Laporan = lazy(() => import('./pages/Laporan'))
+const Preorder = lazy(() => import('./pages/Preorder'))
+const PreorderAdmin = lazy(() => import('./pages/PreorderAdmin'))
+const PreorderHistory = lazy(() => import('./pages/PreorderHistory'))
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
@@ -39,6 +42,8 @@ function AppRoutes() {
       <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/preorder" element={<Preorder />} />
+      <Route path="/preorder/status/:trackingToken" element={<Preorder />} />
       <Route
         element={
           <ProtectedRoute>
@@ -48,6 +53,8 @@ function AppRoutes() {
       >
         <Route path="app" element={<Dashboard />} />
         <Route path="menu"      element={<KasirMenu />} />
+        <Route path="preorder-admin" element={<PreorderAdmin />} />
+        <Route path="preorder-history" element={<PreorderHistory />} />
         <Route path="stok"      element={<StokHPP />} />
         <Route path="pembelian" element={<PembelianBahan />} />
         <Route path="penjualan" element={<Penjualan />} />

@@ -1,5 +1,3 @@
-import { demoSupabase, isDemoSession } from './demoSupabase.js'
-
 let csrfToken = null
 const authListeners = new Set()
 const POLL_INTERVAL_MS = 20000
@@ -208,6 +206,4 @@ const live = {
   },
 }
 
-export const supabase = new Proxy(live, {
-  get(target, key) { return isDemoSession() && key in demoSupabase ? demoSupabase[key] : target[key] },
-})
+export const supabase = live
