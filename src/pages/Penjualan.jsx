@@ -13,7 +13,7 @@ import Modal from '../components/ui/Modal'
 import Badge from '../components/ui/Badge'
 import StrukPrint from '../components/ui/StrukPrint'
 import BluetoothPrintButton from '../components/ui/BluetoothPrintButton'
-import { Plus, Trash2, Receipt, Search, X, Printer } from 'lucide-react'
+import { Plus, Receipt, Search, X, Printer } from 'lucide-react'
 import toast from 'react-hot-toast'
 import qrisImage from '../assets/qris-99foods.png'
 

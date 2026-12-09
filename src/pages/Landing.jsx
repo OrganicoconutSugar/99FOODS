@@ -5,7 +5,7 @@ import logo from '../assets/element/logo.png'
 import packagedFood from '../assets/landing/produk-kemasan.jpg'
 import bowlFood from '../assets/landing/sajian-mangkuk.jpg'
 import foodCollection from '../assets/landing/aneka-produk.jpg'
-import foodPromo from '../assets/landing/promo-99foods.png'
+import foodPromo from '../assets/landing/promo-99foods.jpg'
 import './Landing.css'
 
 const INTRO_PLAY_MS = 2600
@@ -18,7 +18,6 @@ const slides = [
     title: <>RASA<br />YANG<br />DEKAT.</>,
     subtitle: 'Dari dapur kami, untuk setiap momenmu.',
     caption: 'Cerita 99Foods',
-    color: 'orange',
     art: '01',
     image: packagedFood,
     imageAlt: 'Aneka sajian 99Foods dalam kemasan',
@@ -30,7 +29,6 @@ const slides = [
     title: <>TEMUKAN<br />FAVORIT<br />BARU.</>,
     subtitle: 'Sajian pilihan 99Foods untuk dinikmati kapan saja.',
     caption: 'Menu & sajian',
-    color: 'sage',
     art: '02',
     image: bowlFood,
     imageAlt: 'Sajian 99Foods dalam mangkuk',
@@ -42,7 +40,6 @@ const slides = [
     title: <>DIBUAT<br />DENGAN<br />HATI.</>,
     subtitle: 'Cerita dari dapur, bahan, dan orang-orang di balik 99Foods.',
     caption: 'Dari dapur',
-    color: 'red',
     art: '03',
     image: foodCollection,
     imageAlt: 'Beragam makanan yang disiapkan 99Foods',
@@ -54,7 +51,6 @@ const slides = [
     title: <>SEMUA<br />LEBIH<br />RAPI.</>,
     subtitle: 'Kelola transaksi, stok, dan laporan dalam satu tempat.',
     caption: 'Dashboard kasir',
-    color: 'ink',
     art: '04',
     image: foodPromo,
     imageAlt: 'Foto promosi makanan 99Foods',
@@ -162,7 +158,7 @@ export default function Landing() {
 
       <div className="landing-track" style={{ transform: `translate3d(-${active * 100}%, 0, 0)` }}>
         {slides.map((slide, index) => (
-          <section className={`landing-slide landing-slide--${slide.color}`} key={slide.id} aria-label={`${slide.caption}, halaman ${index + 1} dari ${slides.length}`} aria-hidden={index !== active}>
+          <section className="landing-slide" key={slide.id} aria-label={`${slide.caption}, halaman ${index + 1} dari ${slides.length}`} aria-hidden={index !== active}>
             <div className="landing-copy">
               <div className="landing-copy-inner">
                 <p className="landing-eyebrow">{slide.eyebrow}</p>

@@ -8,7 +8,7 @@ import Select from '../components/ui/Select'
 import Modal from '../components/ui/Modal'
 import Badge from '../components/ui/Badge'
 import ImageCropper from '../components/ui/ImageCropper'
-import { Plus, Pencil, Trash2, Search, X, UtensilsCrossed, ImageOff } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, UtensilsCrossed, ImageOff } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 const KATEGORI = ['Dimsum', 'Cireng', 'Minuman', 'Lainnya']

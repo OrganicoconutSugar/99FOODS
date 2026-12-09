@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Archive, CalendarClock, Plus, Copy, ExternalLink, RefreshCw, Search, CheckCircle2,
-  ChefHat, Truck, Store, Banknote, Smartphone, MessageCircle, Eye, Trash2,
+  ChefHat, Truck, Store, Banknote, MessageCircle, Eye, Trash2,
   Edit3, XCircle, ClipboardList, Clock, FileImage, UtensilsCrossed, Download, Upload,
   MapPin, Navigation, LocateFixed, ArrowUpDown,
 } from 'lucide-react'
