@@ -4,7 +4,7 @@ import {
   Archive, CalendarClock, Plus, Copy, ExternalLink, RefreshCw, Search, CheckCircle2,
   ChefHat, Truck, Store, Banknote, MessageCircle, Eye, Trash2,
   Edit3, XCircle, ClipboardList, Clock, FileImage, UtensilsCrossed, Download, Upload,
-  MapPin, Navigation, LocateFixed, ArrowUpDown,
+  MapPin, Navigation, LocateFixed, ArrowUpDown, MessageSquareText,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import {
@@ -37,6 +37,7 @@ import Button from '../components/ui/Button'
 import Input from '../components/ui/Input'
 import Modal from '../components/ui/Modal'
 import Badge from '../components/ui/Badge'
+import ChatbotSettingsPanel from '../components/preorder/ChatbotSettingsPanel'
 
 const STATUS_FILTERS = [
   { key: 'semua', label: 'Semua' },
@@ -678,6 +679,15 @@ export default function PreorderAdmin() {
           >
             <CalendarClock size={15} /> Kelola Batch ({batches.length})
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('chatbot')}
+            className={`px-3.5 py-1.5 text-sm font-medium transition-colors flex items-center gap-1.5 ${
+              activeTab === 'chatbot' ? 'bg-white text-gray-900 border border-gray-200' : 'text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            <MessageSquareText size={15} /> Promo &amp; Chatbot
+          </button>
         </div>
 
         {(activeTab === 'orders' || activeTab === 'recap') && (
@@ -1239,6 +1249,9 @@ export default function PreorderAdmin() {
           )}
         </div>
       )}
+
+      {/* ===================== TAB 5: PROMO & CHATBOT ===================== */}
+      {activeTab === 'chatbot' && <ChatbotSettingsPanel />}
 
       {/* ===================== MODAL TAMBAH / EDIT MENU PO ===================== */}
       <Modal

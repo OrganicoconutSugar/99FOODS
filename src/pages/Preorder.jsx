@@ -22,6 +22,7 @@ import { formatRupiah } from '../utils/format'
 import { createRequestId } from '../utils/requestId'
 import logo from '../assets/element/logo.png'
 import qrisStaticImage from '../assets/qris-99foods-static.jpg'
+import PublicChatbot from '../components/public/PublicChatbot'
 import './Preorder.css'
 
 const LAST_PO_KEY = '99foods-last-preorder'
@@ -734,6 +735,7 @@ export default function Preorder() {
           </Link>
         </main>
         {renderHistoryModal()}
+        <PublicChatbot variant="preorder" />
       </div>
     )
   }
@@ -1178,6 +1180,7 @@ export default function Preorder() {
         </div>
       )}
       {renderHistoryModal()}
+      <PublicChatbot variant="preorder" lifted={isOpen && cartCount > 0} />
     </div>
   )
 }

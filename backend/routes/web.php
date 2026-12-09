@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\PreorderController;
 use App\Http\Middleware\OwnerOnly;
@@ -15,6 +16,12 @@ Route::prefix('api/public/preorder')->group(function () {
     Route::post('/orders', [PreorderController::class, 'storePublicOrder'])->middleware('throttle:20,1');
     Route::get('/orders/{trackingToken}', [PreorderController::class, 'showPublicOrder'])->middleware('throttle:120,1');
     Route::post('/orders/{trackingToken}/proof', [PreorderController::class, 'uploadProof'])->middleware('throttle:15,1');
+});
+
+// Public Chatbot API (khusus Landing Page & Pre-Order, tanpa login)
+Route::prefix('api/public/chatbot')->group(function () {
+    Route::get('/meta', [ChatbotController::class, 'meta'])->middleware('throttle:60,1');
+    Route::post('/message', [ChatbotController::class, 'message'])->middleware('throttle:30,1');
 });
 
 Route::middleware('auth')->prefix('api')->group(function () {
@@ -43,6 +50,8 @@ Route::middleware('auth')->prefix('api')->group(function () {
             Route::post('/menus/import', [PreorderController::class, 'importFromPosMenu']);
             Route::post('/menus/{id}', [PreorderController::class, 'updateMenu']);
             Route::delete('/menus/{id}', [PreorderController::class, 'deleteMenu']);
+            Route::get('/chatbot-settings', [ChatbotController::class, 'getSettings']);
+            Route::post('/chatbot-settings', [ChatbotController::class, 'updateSettings']);
         });
     });
 });

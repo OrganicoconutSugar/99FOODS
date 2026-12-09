@@ -6,6 +6,7 @@ import packagedFood from '../assets/landing/produk-kemasan.jpg'
 import bowlFood from '../assets/landing/sajian-mangkuk.jpg'
 import foodCollection from '../assets/landing/aneka-produk.jpg'
 import foodPromo from '../assets/landing/promo-99foods.jpg'
+import PublicChatbot from '../components/public/PublicChatbot'
 import './Landing.css'
 
 const INTRO_PLAY_MS = 2600
@@ -203,6 +204,7 @@ export default function Landing() {
           <button type="button" onClick={() => goTo(active + 1)} disabled={active === slides.length - 1} aria-label="Selanjutnya"><ArrowRight size={19} /></button>
         </div>
       </div>
+      {!showIntro && <PublicChatbot variant="landing" />}
     </main>
   )
 }
