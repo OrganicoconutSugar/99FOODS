@@ -162,5 +162,10 @@ class PosWorkflowTest extends TestCase
         $this->postJson('/api/avatar', ['avatar_url' => '/storage/'.$secondPath.'?t=2'])->assertOk();
         Storage::disk('public')->assertMissing($firstPath);
         Storage::disk('public')->assertExists($secondPath);
+
+        // File palsu berkedok .jpg yang bukan gambar valid harus ditolak 422
+        $fakeImg = UploadedFile::fake()->createWithContent('evil.jpg', '<?php echo 1; ?>');
+        $this->post('/api/upload', ['file' => $fakeImg], ['Accept' => 'application/json'])
+            ->assertUnprocessable();
     }
 }

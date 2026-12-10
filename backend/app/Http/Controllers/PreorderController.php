@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ImageUploadService;
 use App\Services\PreorderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -213,12 +214,12 @@ class PreorderController extends Controller
         return response()->json(['data' => $this->serializePublicOrder($bundle)]);
     }
 
-    public function uploadProof(string $trackingToken, Request $request, PreorderService $service)
+    public function uploadProof(string $trackingToken, Request $request, PreorderService $service, ImageUploadService $uploads)
     {
         $service->purgeExpiredBatches();
 
         $request->validate([
-            'file' => 'required|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'file' => 'required|file|max:2048',
         ]);
 
         $order = DB::table('preorder_orders')->where('tracking_token', trim($trackingToken))->first();
@@ -226,8 +227,9 @@ class PreorderController extends Controller
             return response()->json(['message' => 'Pesanan Pre-Order tidak ditemukan.'], 404);
         }
 
-        $path = $request->file('file')->storePublicly('uploads/preorder-proofs', 'public');
-        $url = Storage::disk('public')->url($path);
+        $stored = $uploads->storePublicImage($request->file('file'), 'uploads/preorder-proofs');
+        $path = $stored['path'];
+        $url = $stored['url'];
 
         try {
             $bundle = $service->attachPaymentProof(trim($trackingToken), $url);
@@ -516,11 +518,11 @@ class PreorderController extends Controller
         ]);
     }
 
-    public function uploadMenuImage(Request $request)
+    public function uploadMenuImage(Request $request, ImageUploadService $uploads)
     {
-        $request->validate(['file' => 'required|image|mimes:jpg,jpeg,png,webp|max:2048']);
-        $path = $request->file('file')->storePublicly('uploads/preorder-menus', 'public');
-        return response()->json(['path' => $path, 'url' => Storage::disk('public')->url($path)]);
+        $request->validate(['file' => 'required|file|max:2048']);
+        $stored = $uploads->storePublicImage($request->file('file'), 'uploads/preorder-menus');
+        return response()->json($stored);
     }
 
     public function createMenu(Request $request)

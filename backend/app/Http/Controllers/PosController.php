@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ImageUploadService;
 use App\Services\PosWorkflow;
 use Illuminate\Support\Carbon;
 use Illuminate\Http\Request;
@@ -198,11 +199,11 @@ class PosController extends Controller
     {
         return response()->json(['data' => $workflow->run($request->route('name'), $request->input('args', []), $request->user()->id)]);
     }
-    public function upload(Request $request)
+    public function upload(Request $request, ImageUploadService $uploads)
     {
-        $request->validate(['file' => 'required|image|mimes:jpg,jpeg,png,webp|max:2048']);
-        $path = $request->file('file')->storePublicly('uploads', 'public');
-        return response()->json(['path' => $path, 'url' => Storage::disk('public')->url($path)]);
+        $request->validate(['file' => 'required|file|max:2048']);
+        $stored = $uploads->storePublicImage($request->file('file'), 'uploads');
+        return response()->json($stored);
     }
     public function avatar(Request $request)
     {
