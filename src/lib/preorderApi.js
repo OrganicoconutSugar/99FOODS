@@ -88,6 +88,10 @@ export async function uploadPreorderProof(trackingToken, file) {
   return requestMultipart(`/public/preorder/orders/${encodeURIComponent(trackingToken)}/proof`, form)
 }
 
+export async function deletePreorderProof(trackingToken) {
+  return requestJson(`/public/preorder/orders/${encodeURIComponent(trackingToken)}/proof`, { method: 'DELETE' })
+}
+
 // ==================== ADMIN API ====================
 
 export async function listPreorderBatches() {

@@ -173,6 +173,23 @@ class PreorderTest extends TestCase
         $this->assertSame('menunggu_pembayaran', $created['order_status']);
         $this->assertSame('belum_bayar', $created['payment_status']);
 
+        $uploadedFirst = $this->post("/api/public/preorder/orders/{$created['tracking_token']}/proof", [
+            'file' => UploadedFile::fake()->image('salah-foto.jpg'),
+        ])->assertOk()->json('data');
+
+        $this->assertSame('menunggu_verifikasi', $uploadedFirst['payment_status']);
+        $firstRelPath = ltrim(substr($uploadedFirst['bukti_bayar_url'], strlen('/storage/')), '/');
+        Storage::disk('public')->assertExists($firstRelPath);
+
+        // Pelanggan menghapus foto yang salah -> file dihapus & status kembali belum_bayar
+        $deleted = $this->deleteJson("/api/public/preorder/orders/{$created['tracking_token']}/proof")
+            ->assertOk()
+            ->json('data');
+        $this->assertNull($deleted['bukti_bayar_url']);
+        $this->assertSame('belum_bayar', $deleted['payment_status']);
+        Storage::disk('public')->assertMissing($firstRelPath);
+
+        // Unggah ulang bukti pembayaran yang benar
         $uploaded = $this->post("/api/public/preorder/orders/{$created['tracking_token']}/proof", [
             'file' => UploadedFile::fake()->image('bukti-qris.jpg'),
         ])->assertOk()->json('data');
@@ -192,6 +209,9 @@ class PreorderTest extends TestCase
         $this->assertSame('lunas', $confirmed['payment_status']);
         $this->assertSame('terkonfirmasi', $confirmed['order_status']);
         $this->assertEquals(1, DB::table('transaksi')->where('id', $confirmed['transaksi_id'])->where('channel', 'QRIS')->where('payment_status', 'lunas')->count());
+
+        // Setelah lunas, bukti bayar tidak bisa dihapus lagi
+        $this->deleteJson("/api/public/preorder/orders/{$created['tracking_token']}/proof")->assertUnprocessable();
 
         $afterRecap = $this->getJson("/api/preorder/orders?batch_id={$batch['id']}")->assertOk()->json('recap');
         $this->assertEquals(1, $afterRecap['valid_orders']);

@@ -16,6 +16,7 @@ Route::prefix('api/public/preorder')->group(function () {
     Route::post('/orders', [PreorderController::class, 'storePublicOrder'])->middleware('throttle:20,1');
     Route::get('/orders/{trackingToken}', [PreorderController::class, 'showPublicOrder'])->middleware('throttle:120,1');
     Route::post('/orders/{trackingToken}/proof', [PreorderController::class, 'uploadProof'])->middleware('throttle:15,1');
+    Route::delete('/orders/{trackingToken}/proof', [PreorderController::class, 'deleteProof'])->middleware('throttle:15,1');
 });
 
 // Public Chatbot API (khusus Landing Page & Pre-Order, tanpa login)

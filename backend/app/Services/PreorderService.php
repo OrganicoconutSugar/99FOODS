@@ -517,6 +517,31 @@ class PreorderService
         }, 3);
     }
 
+    public function removePaymentProof(string $trackingToken): array
+    {
+        return DB::transaction(function () use ($trackingToken) {
+            $order = DB::table('preorder_orders')->where('tracking_token', $trackingToken)->lockForUpdate()->first();
+            if (!$order) $this->fail('Pesanan Pre-Order tidak ditemukan');
+            if ($order->metode_pembayaran !== 'QRIS') $this->fail('Hapus bukti hanya untuk pembayaran QRIS');
+            if ($order->payment_status === 'lunas') $this->fail('Pesanan yang sudah lunas tidak dapat menghapus bukti bayar');
+            if ($order->order_status === 'dibatalkan') $this->fail('Pesanan sudah dibatalkan');
+
+            $oldProof = $order->bukti_bayar_url;
+            DB::table('preorder_orders')->where('id', $order->id)->update([
+                'bukti_bayar_url' => null,
+                'bukti_uploaded_at' => null,
+                'payment_status' => 'belum_bayar',
+                'updated_at' => now(),
+            ]);
+
+            if ($oldProof) {
+                $this->deleteProofFile($oldProof);
+            }
+
+            return $this->getOrderWithRelations($order->id);
+        }, 3);
+    }
+
     public function confirmPayment(string $orderId, ?string $reference, string $actorId): array
     {
         return DB::transaction(function () use ($orderId, $reference, $actorId) {

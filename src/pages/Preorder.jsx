@@ -4,13 +4,14 @@ import {
   CalendarClock, Clock, Search, Plus, Minus, ShoppingCart, Truck, Store,
   Banknote, Smartphone, Upload, CheckCircle2, Copy, Download, RefreshCw,
   ArrowLeft, Receipt, AlertTriangle, X, ChefHat, Phone, FileImage,
-  MapPin, LocateFixed, ExternalLink,
+  MapPin, LocateFixed, ExternalLink, Trash2,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import {
   buildGoogleMapsDirectionsUrl,
   computeBatchAutoPurgeAt,
   createPublicPreorder,
+  deletePreorderProof,
   fetchActivePreorder,
   fetchPublicPreorderOrder,
   formatDeliveryDay,
@@ -147,6 +148,7 @@ export default function Preorder() {
   // Order status & proof upload state
   const [activeOrder, setActiveOrder] = useState(null)
   const [uploadingProof, setUploadingProof] = useState(false)
+  const [deletingProof, setDeletingProof] = useState(false)
   const [poHistory, setPoHistory] = useState(() => readPoHistory())
   const [historyOpen, setHistoryOpen] = useState(false)
   const proofInputRef = useRef(null)
@@ -349,6 +351,21 @@ export default function Preorder() {
     } finally {
       setUploadingProof(false)
       if (proofInputRef.current) proofInputRef.current.value = ''
+    }
+  }
+
+  const handleDeleteProof = async () => {
+    if (!activeOrder?.tracking_token || !activeOrder?.bukti_bayar_url || deletingProof) return
+    if (!window.confirm('Hapus foto bukti pembayaran ini agar kamu bisa mengunggah foto yang benar?')) return
+    setDeletingProof(true)
+    try {
+      const res = await deletePreorderProof(activeOrder.tracking_token)
+      setActiveOrder(res.data)
+      toast.success('Foto bukti pembayaran dihapus. Silakan unggah foto yang benar.')
+    } catch (err) {
+      toast.error(err.message || 'Gagal menghapus foto bukti pembayaran')
+    } finally {
+      setDeletingProof(false)
     }
   }
 
@@ -597,19 +614,32 @@ export default function Preorder() {
                   onChange={handleProofFileChange}
                   className="hidden"
                 />
-                <button
-                  type="button"
-                  disabled={uploadingProof}
-                  onClick={() => proofInputRef.current?.click()}
-                  className="preorder-btn preorder-btn--primary preorder-btn--wrap w-full"
-                >
-                  <Upload size={14} className="flex-shrink-0" />
-                  {uploadingProof
-                    ? 'Mengunggah Bukti...'
-                    : activeOrder.bukti_bayar_url
-                      ? 'Ganti Foto Bukti Transfer'
-                      : 'Pilih & Unggah Bukti Transfer'}
-                </button>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <button
+                    type="button"
+                    disabled={uploadingProof || deletingProof}
+                    onClick={() => proofInputRef.current?.click()}
+                    className="preorder-btn preorder-btn--primary preorder-btn--wrap flex-1"
+                  >
+                    <Upload size={14} className="flex-shrink-0" />
+                    {uploadingProof
+                      ? 'Mengunggah Bukti...'
+                      : activeOrder.bukti_bayar_url
+                        ? 'Ganti Foto Bukti'
+                        : 'Pilih & Unggah Bukti Transfer'}
+                  </button>
+                  {activeOrder.bukti_bayar_url && (
+                    <button
+                      type="button"
+                      disabled={uploadingProof || deletingProof}
+                      onClick={handleDeleteProof}
+                      className="preorder-btn preorder-btn--outline preorder-btn--wrap text-red-600 border-red-300 hover:bg-red-50 sm:w-auto"
+                    >
+                      <Trash2 size={14} className="flex-shrink-0" />
+                      {deletingProof ? 'Menghapus...' : 'Hapus Foto'}
+                    </button>
+                  )}
+                </div>
               </div>
             </section>
           )}

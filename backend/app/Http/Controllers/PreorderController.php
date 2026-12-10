@@ -241,6 +241,20 @@ class PreorderController extends Controller
         return response()->json(['data' => $this->serializePublicOrder($bundle)]);
     }
 
+    public function deleteProof(string $trackingToken, PreorderService $service)
+    {
+        $service->purgeExpiredBatches();
+
+        $order = DB::table('preorder_orders')->where('tracking_token', trim($trackingToken))->first();
+        if (!$order) {
+            return response()->json(['message' => 'Pesanan Pre-Order tidak ditemukan.'], 404);
+        }
+
+        $bundle = $service->removePaymentProof(trim($trackingToken));
+
+        return response()->json(['data' => $this->serializePublicOrder($bundle)]);
+    }
+
     // ==================== ADMIN / OWNER ENDPOINTS ====================
 
     public function listBatches(PreorderService $service)
