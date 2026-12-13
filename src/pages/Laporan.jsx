@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { fetchAllRows } from '../lib/fetchAllRows'
 import { hasPosWorkflowSchema } from '../lib/posSchema'
 import { refundTimeRange, jakartaDate, isPreorderTransaction, splitOmsetBySource } from '../lib/cashLedger'
+import { downloadSpreadsheet } from '../lib/excelExport'
 import { formatRupiah } from '../utils/format'
 import Card from '../components/ui/Card'
 import Button from '../components/ui/Button'
@@ -180,7 +181,6 @@ export default function Laporan() {
     if (fetchError || loading) return
     setExporting(true)
     try {
-      const XLSX = await import('xlsx')
       const ringkasan = [
         ['99Foods — Laporan Keuangan'],
         [`Periode: ${dateFrom} s/d ${dateTo}`],
@@ -220,12 +220,12 @@ export default function Laporan() {
         'Omset PO (Rp)': m.omset,
       }))
 
-      const wb = XLSX.utils.book_new()
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ringkasan), 'Ringkasan')
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(trxRows), 'Transaksi')
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(menuRows), 'Menu Terlaris')
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(poMenuRows), 'Penjualan PO (Porsi)')
-      XLSX.writeFile(wb, `99foods_laporan_${dateFrom}_${dateTo}.xlsx`)
+      downloadSpreadsheet([
+        { name: 'Ringkasan', rows: ringkasan },
+        { name: 'Transaksi', rows: trxRows },
+        { name: 'Menu Terlaris', rows: menuRows },
+        { name: 'Penjualan PO (Porsi)', rows: poMenuRows },
+      ], `99foods_laporan_${dateFrom}_${dateTo}.xls`)
       toast.success('Laporan berhasil diunduh')
     } catch (err) {
       toast.error('Gagal export: ' + err.message)

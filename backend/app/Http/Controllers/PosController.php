@@ -42,7 +42,7 @@ class PosController extends Controller
 
     public function login(Request $request)
     {
-        $credentials = $request->validate(['email' => 'required|email', 'password' => 'required|string']);
+        $credentials = $request->validate(['email' => 'required|email|max:255', 'password' => 'required|string|max:128']);
         if (!Auth::attempt($credentials)) throw ValidationException::withMessages(['email' => 'Email atau password salah']);
         if (strcasecmp($request->user()->email, config('pos.owner_email')) !== 0) {
             Auth::logout(); throw ValidationException::withMessages(['email' => 'Akses ditolak']);
@@ -54,11 +54,6 @@ class PosController extends Controller
     {
         Auth::logout(); $request->session()->invalidate(); $request->session()->regenerateToken();
         return response()->json(['ok' => true]);
-    }
-    public function owner(Request $request)
-    {
-        if (!$request->user() || strcasecmp($request->user()->email, config('pos.owner_email')) !== 0) abort(403);
-        return true;
     }
 
     public function query(Request $request)
@@ -165,7 +160,7 @@ class PosController extends Controller
                 'payload.harga_jual' => 'sometimes|numeric|min:0', 'payload.stok_menu' => 'nullable|integer|min:0',
                 'payload.hpp' => 'sometimes|numeric|min:0', 'payload.aktif' => 'sometimes|boolean',
                 'payload.gambar_url' => 'nullable|string|max:2048']);
-            if (isset($data['gambar_url']) && !str_starts_with($data['gambar_url'], '/storage/uploads/') && !str_starts_with($data['gambar_url'], 'https://99foods.my.id/storage/uploads/')) abort(422);
+            if (isset($data['gambar_url']) && $data['gambar_url'] !== '' && (str_contains($data['gambar_url'], '..') || !preg_match('~^(?:https://99foods\.my\.id)?/storage/uploads/[a-zA-Z0-9/_-]+\.(?:jpg|jpeg|png|webp)$~', $data['gambar_url']))) abort(422);
         }
         if ($table === 'pembelian_bahan') $request->validate([
             'payload.nama_bahan' => 'sometimes|required|string|max:255', 'payload.jumlah' => 'sometimes|required|numeric|gt:0',

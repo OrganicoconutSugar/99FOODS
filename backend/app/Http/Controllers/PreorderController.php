@@ -117,6 +117,12 @@ class PreorderController extends Controller
         ];
     }
 
+    private function isValidUploadImageUrl(string $url): bool
+    {
+        if (str_contains($url, '..')) return false;
+        return (bool) preg_match('~^(?:https://99foods\.my\.id)?/storage/uploads/[a-zA-Z0-9/_-]+\.(?:jpg|jpeg|png|webp)$~', $url);
+    }
+
     private function deletePoMenuImage(?string $url): void
     {
         if (!$url) return;
@@ -551,9 +557,7 @@ class PreorderController extends Controller
             'aktif' => 'sometimes|boolean',
         ]);
 
-        if (!empty($data['gambar_url'])
-            && !str_starts_with($data['gambar_url'], '/storage/uploads/')
-            && !str_starts_with($data['gambar_url'], 'https://99foods.my.id/storage/uploads/')) {
+        if (!empty($data['gambar_url']) && !$this->isValidUploadImageUrl($data['gambar_url'])) {
             abort(422, 'URL gambar tidak valid');
         }
 
@@ -591,9 +595,7 @@ class PreorderController extends Controller
             'aktif' => 'sometimes|boolean',
         ]);
 
-        if (array_key_exists('gambar_url', $data) && !empty($data['gambar_url'])
-            && !str_starts_with($data['gambar_url'], '/storage/uploads/')
-            && !str_starts_with($data['gambar_url'], 'https://99foods.my.id/storage/uploads/')) {
+        if (array_key_exists('gambar_url', $data) && !empty($data['gambar_url']) && !$this->isValidUploadImageUrl($data['gambar_url'])) {
             abort(422, 'URL gambar tidak valid');
         }
 

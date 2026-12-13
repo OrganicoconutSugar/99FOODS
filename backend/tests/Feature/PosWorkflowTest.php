@@ -167,5 +167,12 @@ class PosWorkflowTest extends TestCase
         $fakeImg = UploadedFile::fake()->createWithContent('evil.jpg', '<?php echo 1; ?>');
         $this->post('/api/upload', ['file' => $fakeImg], ['Accept' => 'application/json'])
             ->assertUnprocessable();
+
+        // Path traversal pada gambar_url menu harus ditolak 422
+        $this->postJson('/api/query', [
+            'table' => 'menu',
+            'action' => 'insert',
+            'payload' => ['nama' => 'Uji', 'harga_jual' => 10000, 'gambar_url' => '/storage/uploads/../../.env'],
+        ])->assertUnprocessable();
     }
 }

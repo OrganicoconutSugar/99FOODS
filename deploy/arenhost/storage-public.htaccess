@@ -1,0 +1,10 @@
+# Blokir eksekusi skrip & directory listing di folder file upload publik
+Options -Indexes -ExecCGI
+
+<IfModule mod_php.c>
+  php_flag engine off
+</IfModule>
+
+<FilesMatch "\.(?:php|phtml|phar|php[0-9]|cgi|pl|py|sh|exe|html|htm|xhtml|svg|js|mjs)$">
+  Require all denied
+</FilesMatch>

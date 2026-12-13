@@ -210,6 +210,15 @@ export function buildGoogleMapsDirectionsUrl(lat, lng) {
   return `https://www.google.com/maps/dir/?api=1&destination=${Number(lat).toFixed(7)},${Number(lng).toFixed(7)}`
 }
 
+export function isSafeHttpUrl(url) {
+  try {
+    const parsed = new URL(String(url || '').trim())
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
 export function parseGoogleMapsCoords(input) {
   const text = String(input || '').trim()
   if (!text) return null

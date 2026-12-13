@@ -23,10 +23,11 @@ window.addEventListener('error', (e) => {
         </div>
         <h2 style="font-size:18px;font-weight:600;color:#1f2937;margin-bottom:8px">Terjadi Kesalahan</h2>
         <pre id="error-details" style="text-align:left;background:#111827;color:#86efac;padding:16px;border-radius:8px;font-size:11px;overflow:auto;max-height:240px;font-family:monospace;white-space:pre-wrap"></pre>
-        <button onclick="window.location.reload()" style="margin-top:16px;padding:8px 16px;background:#5c835c;color:white;border-radius:8px;font-size:14px;font-weight:500;border:none;cursor:pointer">Coba Lagi</button>
+        <button id="error-reload-btn" type="button" style="margin-top:16px;padding:8px 16px;background:#5c835c;color:white;border-radius:8px;font-size:14px;font-weight:500;border:none;cursor:pointer">Coba Lagi</button>
       </div>
     </div>`
-    root.querySelector("#error-details").textContent = [msg, stack].filter(Boolean).join("\n\n")
+    root.querySelector('#error-details').textContent = [msg, stack].filter(Boolean).join('\n\n')
+    root.querySelector('#error-reload-btn')?.addEventListener('click', () => window.location.reload())
   }
 })
 

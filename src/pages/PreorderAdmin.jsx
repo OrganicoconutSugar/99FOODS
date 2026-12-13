@@ -23,6 +23,7 @@ import {
   formatReadyWindow,
   formatWhatsAppHref,
   importPreorderMenusFromPos,
+  isSafeHttpUrl,
   listPreorderBatches,
   listPreorderMenus,
   listPreorderOrders,
@@ -858,16 +859,21 @@ export default function PreorderAdmin() {
                           {order.lokasi_patokan && (
                             <p className="text-gray-700">Patokan: <strong>{order.lokasi_patokan}</strong></p>
                           )}
-                          {(order.lokasi_maps_url || (order.lokasi_lat != null && order.lokasi_lng != null)) && (
-                            <a
-                              href={order.lokasi_maps_url || buildGoogleMapsDirectionsUrl(order.lokasi_lat, order.lokasi_lng)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition-colors"
-                            >
-                              <Navigation size={12} /> Buka Rute Google Maps
-                            </a>
-                          )}
+                          {(() => {
+                            const mapsHref = isSafeHttpUrl(order.lokasi_maps_url)
+                              ? order.lokasi_maps_url
+                              : buildGoogleMapsDirectionsUrl(order.lokasi_lat, order.lokasi_lng)
+                            return mapsHref ? (
+                              <a
+                                href={mapsHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-gray-900 hover:bg-gray-800 text-white text-xs font-semibold transition-colors"
+                              >
+                                <Navigation size={12} /> Buka Rute Google Maps
+                              </a>
+                            ) : null
+                          })()}
                         </div>
                       )}
 

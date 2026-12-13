@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 import DashboardIcon from './DashboardIcon'
 
-export const CHART_TYPES = [
+const CHART_TYPES = [
   { value: 'bar',  label: 'Bar',  icon: BarChart2 },
   { value: 'line', label: 'Line', icon: LineChart },
   { value: 'area', label: 'Area', icon: AreaChart },

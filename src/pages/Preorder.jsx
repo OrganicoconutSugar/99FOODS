@@ -16,6 +16,7 @@ import {
   fetchPublicPreorderOrder,
   formatDeliveryDay,
   formatReadyWindow,
+  isSafeHttpUrl,
   parseGoogleMapsCoords,
   uploadPreorderProof,
 } from '../lib/preorderApi'
@@ -741,11 +742,11 @@ export default function Preorder() {
                 {activeOrder.lokasi_patokan && (
                   <p className="text-gray-700 break-words">Patokan: <strong>{activeOrder.lokasi_patokan}</strong></p>
                 )}
-                {activeOrder.lokasi_maps_url && (
+                {isSafeHttpUrl(activeOrder.lokasi_maps_url) && (
                   <a
                     href={activeOrder.lokasi_maps_url}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 font-semibold text-sage-700 hover:underline preorder-mono"
                   >
                     <ExternalLink size={12} /> Buka Titik di Google Maps
@@ -1057,11 +1058,11 @@ export default function Preorder() {
                       <LocateFixed size={13} />
                       {locatingGps ? 'Mencari GPS...' : lokasiLat != null ? 'Ambil Ulang Lokasi GPS' : 'Bagikan Lokasi GPS Saya'}
                     </button>
-                    {lokasiMapsUrl && (
+                    {isSafeHttpUrl(lokasiMapsUrl) && (
                       <a
                         href={lokasiMapsUrl}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="preorder-btn preorder-btn--outline preorder-btn--sm"
                       >
                         <ExternalLink size={12} /> Cek Maps
