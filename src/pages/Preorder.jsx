@@ -100,12 +100,21 @@ function formatDateTimeShort(iso) {
   }).format(new Date(iso)) + ' WIB'
 }
 
-const PROGRESS_STEPS = [
-  { key: 'terkonfirmasi', label: 'Pesanan Diterima', desc: 'Terdaftar di daftar masak kloter PO' },
-  { key: 'diproses', label: 'Sedang Dimasak', desc: 'Dapur 99Foods sedang menyiapkan pesananmu' },
-  { key: 'siap', label: 'Siap Diantar / Diambil', desc: 'Makanan sudah ready sesuai jadwal' },
-  { key: 'selesai', label: 'Selesai', desc: 'Pesanan diterima & transaksi selesai' },
-]
+function getProgressSteps(metodePengambilan) {
+  const isPickup = metodePengambilan === 'pickup'
+  return [
+    { key: 'terkonfirmasi', label: 'Pesanan Diterima', desc: 'Terdaftar di daftar masak kloter PO' },
+    { key: 'diproses', label: 'Sedang Dimasak', desc: 'Dapur 99Foods sedang menyiapkan pesananmu' },
+    {
+      key: 'siap',
+      label: isPickup ? 'Siap Diambil' : 'Siap Diantar',
+      desc: isPickup
+        ? 'Makanan sudah ready, silakan diambil sesuai jadwal.'
+        : 'Estimasi tiba ±10 menit, menyesuaikan jarak.',
+    },
+    { key: 'selesai', label: 'Selesai', desc: 'Pesanan diterima & transaksi selesai' },
+  ]
+}
 
 function orderRank(status) {
   if (status === 'terkonfirmasi') return 1
@@ -667,7 +676,7 @@ export default function Preorder() {
               </div>
 
               <div className="space-y-3 pt-2 border-t border-gray-100">
-                {PROGRESS_STEPS.map((step, idx) => {
+                {getProgressSteps(activeOrder.metode_pengambilan).map((step, idx) => {
                   const done = rank >= idx + 1
                   return (
                     <div key={step.key} className="flex items-start gap-3">
