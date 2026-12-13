@@ -225,6 +225,17 @@
   height: 6px;
 }
 
+.foods-chat-link {
+  color: var(--fc-sage-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  word-break: break-all;
+}
+
+.foods-chat-msg--user .foods-chat-link {
+  color: #d1fae5;
+}
+
 .foods-chat-cta {
   margin-top: 10px;
   display: inline-flex;

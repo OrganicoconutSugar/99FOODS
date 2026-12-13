@@ -6,24 +6,62 @@ import logo from '../../assets/element/logo.png'
 import './PublicChatbot.css'
 
 const DEFAULT_TOPICS = [
-  { id: 'cara_pesan', label: 'Cara pesan', prompt: 'Bagaimana cara pesan Pre-Order di 99Foods?' },
-  { id: 'jadwal_po', label: 'Kapan PO dibuka?', prompt: 'Kapan tanggal Pre-Order 99Foods dibuka dan kapan jadwal ready-nya?' },
-  { id: 'promo_po', label: 'Promo pas PO dibuka', prompt: 'Apa promo khusus saat Pre-Order 99Foods dibuka?' },
-  { id: 'free_ongkir', label: 'Free ongkir 1,5 km', prompt: 'Bagaimana syarat free ongkir maksimal jarak 1,5 km di 99Foods?' },
-  { id: 'semua_promo', label: 'Semua promo 99Foods', prompt: 'Ada promo apa saja dari 99Foods saat ini?' },
+  { id: 'cara_pesan', label: 'Cara pesan', prompt: 'Kak, gimana cara pesan di 99Foods?' },
+  { id: 'jadwal_po', label: 'Kapan PO dibuka?', prompt: 'PO 99Foods buka kapan lagi kak? Ready-nya kapan?' },
+  { id: 'promo_po', label: 'Promo pas PO dibuka', prompt: 'Ada promo apa aja kak pas PO dibuka?' },
+  { id: 'free_ongkir', label: 'Free ongkir 1,5 km', prompt: 'Syarat free ongkir maksimal 1,5 km gimana kak?' },
+  { id: 'semua_promo', label: 'Semua promo 99Foods', prompt: 'Lagi ada promo apa aja nih di 99Foods?' },
 ]
 
-const DEFAULT_GREETING = 'Halo! Saya Asisten 99Foods. Pilih topik cepat di bawah atau ketik langsung pertanyaanmu soal cara pesan, jadwal PO, promo, dan free ongkir maks. 1,5 km.'
+const DEFAULT_GREETING = 'Hai Kak! 👋 Ada yang mau ditanyain soal 99Foods? Mulai dari jadwal PO, menu, promo, sampai free ongkir maks. 1,5 km, langsung chat Mimin aja ya!'
+
+function isSafeExternalUrl(url) {
+  return typeof url === 'string' && /^https:\/\/[^\s]+$/i.test(url.trim())
+}
 
 function renderFormattedText(text) {
   const lines = String(text || '').split('\n')
+  const tokenRegex = /(\*\*[^*]+\*\*|\[[^\]]+\]\(https:\/\/[^)\s]+\)|https:\/\/[^\s),]+)/g
+
   return lines.map((line, lineIdx) => {
-    const parts = line.split(/(\*\*[^*]+\*\*)/g)
+    const parts = line.split(tokenRegex)
     return (
       <span key={lineIdx} className="foods-chat-line">
         {parts.map((part, idx) => {
+          if (!part) return null
           if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
             return <strong key={idx}>{part.slice(2, -2)}</strong>
+          }
+          const mdLink = part.match(/^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)$/)
+          if (mdLink) {
+            return (
+              <a
+                key={idx}
+                href={mdLink[2]}
+                target="_blank"
+                rel="noreferrer"
+                className="foods-chat-link"
+              >
+                {mdLink[1]}
+              </a>
+            )
+          }
+          if (/^https:\/\/[^\s),]+$/i.test(part)) {
+            const cleanUrl = part.replace(/[.;!?]+$/, '')
+            const trailing = part.slice(cleanUrl.length)
+            return (
+              <span key={idx}>
+                <a
+                  href={cleanUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="foods-chat-link"
+                >
+                  {cleanUrl}
+                </a>
+                {trailing}
+              </span>
+            )
           }
           return <span key={idx}>{part}</span>
         })}
@@ -38,6 +76,7 @@ export default function PublicChatbot({ variant = 'landing', lifted = false }) {
   const [metaLoaded, setMetaLoaded] = useState(false)
   const [isOpenPo, setIsOpenPo] = useState(false)
   const [batchJudul, setBatchJudul] = useState('')
+  const [greetingText, setGreetingText] = useState(DEFAULT_GREETING)
   const [topics, setTopics] = useState(DEFAULT_TOPICS)
   const [messages, setMessages] = useState([
     { id: 'welcome', role: 'assistant', content: DEFAULT_GREETING, cta: null },
@@ -62,6 +101,7 @@ export default function PublicChatbot({ variant = 'landing', lifted = false }) {
           setTopics(res.quick_topics)
         }
         if (res.greeting) {
+          setGreetingText(res.greeting)
           setMessages(prev => (
             prev.length === 1 && prev[0].id === 'welcome'
               ? [{ ...prev[0], content: res.greeting }]
@@ -146,9 +186,11 @@ export default function PublicChatbot({ variant = 'landing', lifted = false }) {
       {
         id: 'welcome',
         role: 'assistant',
-        content: isOpenPo && batchJudul
-          ? `Halo! Selamat datang di 99Foods. Kloter **${batchJudul}** sedang dibuka sekarang. Pilih pertanyaan cepat di bawah atau ketik langsung pertanyaanmu!`
-          : DEFAULT_GREETING,
+        content: greetingText || (
+          isOpenPo && batchJudul
+            ? `Hai Kak! 👋 Kloter **${batchJudul}** lagi buka nih. Mau tanya menu, cara pesan, promo, atau free ongkir? Langsung chat Mimin aja ya!`
+            : DEFAULT_GREETING
+        ),
         cta: null,
       },
     ])
@@ -211,7 +253,17 @@ export default function PublicChatbot({ variant = 'landing', lifted = false }) {
               <div key={msg.id} className={`foods-chat-msg foods-chat-msg--${msg.role}`}>
                 <div className="foods-chat-bubble">
                   {renderFormattedText(msg.content)}
-                  {msg.role === 'assistant' && msg.cta?.to && !onPreorderPage && (
+                  {msg.role === 'assistant' && isSafeExternalUrl(msg.cta?.href) && (
+                    <a
+                      href={msg.cta.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="foods-chat-cta"
+                    >
+                      {msg.cta.label || 'Chat WhatsApp Admin'} <ArrowUpRight size={13} />
+                    </a>
+                  )}
+                  {msg.role === 'assistant' && !isSafeExternalUrl(msg.cta?.href) && msg.cta?.to && !onPreorderPage && (
                     <Link
                       to={msg.cta.to}
                       onClick={() => setOpen(false)}
@@ -254,7 +306,7 @@ export default function PublicChatbot({ variant = 'landing', lifted = false }) {
               value={input}
               onChange={e => setInput(e.target.value)}
               maxLength={400}
-              placeholder="Tanya cara pesan, jadwal PO, promo..."
+              placeholder="Tanya Mimin soal menu, PO, promo..."
               className="foods-chat-input"
               aria-label="Ketik pertanyaan untuk 99Foods"
             />

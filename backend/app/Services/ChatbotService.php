@@ -47,6 +47,7 @@ class ChatbotService
                 ],
             ],
             'whatsapp_admin' => '',
+            'instagram_handle' => '',
         ];
     }
 
@@ -80,6 +81,7 @@ class ChatbotService
             'po_open_promo' => trim((string) ($row->po_open_promo ?? '')) ?: $defaults['po_open_promo'],
             'general_promos' => $promos,
             'whatsapp_admin' => trim((string) ($row->whatsapp_admin ?? '')),
+            'instagram_handle' => trim((string) ($row->instagram_handle ?? '')),
         ];
     }
 
@@ -112,6 +114,8 @@ class ChatbotService
             }
         }
 
+        $igParsed = $this->parseInstagram((string) ($data['instagram_handle'] ?? ''));
+
         $payload = [
             'free_ongkir_max_km' => $maxKm,
             'free_ongkir_note' => trim((string) ($data['free_ongkir_note'] ?? '')) ?: $defaults['free_ongkir_note'],
@@ -120,6 +124,9 @@ class ChatbotService
             'whatsapp_admin' => trim((string) ($data['whatsapp_admin'] ?? '')) ?: null,
             'updated_at' => now(),
         ];
+        if (Schema::hasColumn('chatbot_settings', 'instagram_handle')) {
+            $payload['instagram_handle'] = $igParsed ? $igParsed['handle'] : null;
+        }
 
         $exists = DB::table('chatbot_settings')->where('id', self::SETTINGS_ID)->exists();
         if ($exists) {
@@ -140,11 +147,11 @@ class ChatbotService
         $kmLabel = $this->formatKm($settings['free_ongkir_max_km']);
 
         return [
-            ['id' => 'cara_pesan', 'label' => 'Cara pesan', 'prompt' => 'Bagaimana cara pesan Pre-Order di 99Foods?'],
-            ['id' => 'jadwal_po', 'label' => 'Kapan PO dibuka?', 'prompt' => 'Kapan tanggal Pre-Order 99Foods dibuka dan kapan jadwal ready-nya?'],
-            ['id' => 'promo_po', 'label' => 'Promo pas PO dibuka', 'prompt' => 'Apa promo khusus saat Pre-Order 99Foods dibuka?'],
-            ['id' => 'free_ongkir', 'label' => "Free ongkir {$kmLabel} km", 'prompt' => "Bagaimana syarat free ongkir maksimal jarak {$kmLabel} km di 99Foods?"],
-            ['id' => 'semua_promo', 'label' => 'Semua promo 99Foods', 'prompt' => 'Ada promo apa saja dari 99Foods saat ini?'],
+            ['id' => 'cara_pesan', 'label' => 'Cara pesan', 'prompt' => 'Kak, gimana cara pesan di 99Foods?'],
+            ['id' => 'jadwal_po', 'label' => 'Kapan PO dibuka?', 'prompt' => 'PO 99Foods buka kapan lagi kak? Ready-nya kapan?'],
+            ['id' => 'promo_po', 'label' => 'Promo pas PO dibuka', 'prompt' => 'Ada promo apa aja kak pas PO dibuka?'],
+            ['id' => 'free_ongkir', 'label' => "Free ongkir {$kmLabel} km", 'prompt' => "Syarat free ongkir maksimal {$kmLabel} km gimana kak?"],
+            ['id' => 'semua_promo', 'label' => 'Semua promo 99Foods', 'prompt' => 'Lagi ada promo apa aja nih di 99Foods?'],
         ];
     }
 
@@ -155,8 +162,8 @@ class ChatbotService
         $kmLabel = $this->formatKm($settings['free_ongkir_max_km']);
 
         $greeting = $snapshot['is_open'] && $snapshot['batch']
-            ? "Halo! Selamat datang di 99Foods. Kloter **{$snapshot['batch']->judul}** sedang dibuka sekarang. Pilih pertanyaan cepat di bawah atau ketik langsung pertanyaanmu!"
-            : "Halo! Selamat datang di 99Foods. Saya siap bantu info cara pesan, jadwal PO berikutnya, promo pembukaan PO, dan syarat free ongkir maks. {$kmLabel} km.";
+            ? "Hai Kak! 👋 Kloter **{$snapshot['batch']->judul}** lagi buka nih. Mau tanya menu, cara pesan, promo, atau free ongkir? Langsung chat Mimin aja ya!"
+            : "Hai Kak! 👋 Ada yang mau ditanyain soal 99Foods? Mulai dari jadwal PO berikutnya, promo, sampai free ongkir maks. {$kmLabel} km, tanya Mimin langsung aja ya!";
 
         return [
             'greeting' => $greeting,
@@ -313,12 +320,20 @@ class ChatbotService
         $lines[] = '- '.$settings['po_open_promo'];
 
         $lines[] = '';
-        $lines[] = "4. KETENTUAN FREE ONGKIR (MAKSIMAL {$kmLabel} KM):";
+        $lines[] = "4. KETENTUAN FREE ONGKIR & PENGANTARAN (MAKSIMAL {$kmLabel} KM):";
         $lines[] = "- Jarak maksimal free ongkir: {$kmLabel} km dari Dapur 99Foods.";
         $lines[] = '- '.$settings['free_ongkir_note'];
+        $lines[] = "- Jika jarak di atas {$kmLabel} km: ongkir akan dikonfirmasi langsung oleh admin via WhatsApp sesuai jarak, atau pelanggan bisa memilih Pickup Sendiri. (Website TIDAK menghitung tarif ongkir otomatis saat checkout.)";
 
         $lines[] = '';
-        $lines[] = '5. DAFTAR PROMO 99FOODS:';
+        $lines[] = '5. KEBIJAKAN LAYANAN & BATASAN TOKO:';
+        $lines[] = '- Pemesanan online lewat website (/preorder) khusus sistem Pre-Order (PO). Jika pelanggan ingin beli langsung hari ini / cek stok ready tanpa PO, arahkan untuk chat WhatsApp Admin atau datang ke lokasi / pantau kloter PO berikutnya.';
+        $lines[] = '- Pembayaran QRIS (99 FOODS QR) bisa dibayar lewat semua m-banking & e-wallet (BCA, BRI, Mandiri, GoPay, OVO, DANA, ShopeePay, dll.) lalu unggah bukti bayar; tersedia juga COD tunai saat diterima.';
+        $lines[] = '- Saat ini belum tersedia pemesanan melalui GoFood, GrabFood, atau ShopeeFood, dan belum melayani pengiriman luar kota lewat ekspedisi.';
+        $lines[] = '- Untuk pesanan jumlah besar/katering, request khusus di luar katalog, atau ubah/batal pesanan setelah checkout, arahkan untuk menghubungi admin 99Foods.';
+
+        $lines[] = '';
+        $lines[] = '6. DAFTAR PROMO 99FOODS:';
         foreach ($settings['general_promos'] as $promo) {
             $badge = $promo['badge'] ? "[{$promo['badge']}] " : '';
             $lines[] = "- {$badge}{$promo['title']}: {$promo['detail']}";
@@ -326,7 +341,7 @@ class ChatbotService
 
         if ($snapshot['menus'] !== []) {
             $lines[] = '';
-            $lines[] = '6. MENU PRE-ORDER AKTIF SAAT INI:';
+            $lines[] = '7. MENU PRE-ORDER AKTIF SAAT INI:';
             foreach ($snapshot['menus'] as $menu) {
                 $harga = 'Rp'.number_format((float) $menu->harga_jual, 0, ',', '.');
                 $desc = $menu->deskripsi ? " — {$menu->deskripsi}" : '';
@@ -334,9 +349,18 @@ class ChatbotService
             }
         }
 
+        $igInfo = $this->parseInstagram($settings['instagram_handle'] ?? '');
+        $lines[] = '';
+        $lines[] = '8. KONTAK & MEDIA SOSIAL 99FOODS:';
         if ($settings['whatsapp_admin'] !== '') {
-            $lines[] = '';
-            $lines[] = "Kontak WhatsApp Admin 99Foods: {$settings['whatsapp_admin']}";
+            $lines[] = "- Nomor WhatsApp Admin 99Foods: {$settings['whatsapp_admin']}";
+        } else {
+            $lines[] = '- Nomor WhatsApp Admin 99Foods: belum dicantumkan (cukup arahkan "chat admin 99Foods", JANGAN mengarang nomor WA).';
+        }
+        if ($igInfo !== null) {
+            $lines[] = "- Instagram resmi 99Foods: {$igInfo['handle']} ({$igInfo['url']})";
+        } else {
+            $lines[] = '- Instagram resmi 99Foods: belum dicantumkan (JANGAN mengarang username Instagram).';
         }
 
         return implode("\n", $lines);
@@ -349,25 +373,66 @@ class ChatbotService
         $kmLabel = $this->formatKm($settings['free_ongkir_max_km']);
         $batch = $snapshot['batch'];
         $isOpen = $snapshot['is_open'];
+        $waText = $settings['whatsapp_admin'] !== ''
+            ? "WhatsApp admin di **{$settings['whatsapp_admin']}**"
+            : 'admin 99Foods via WhatsApp';
+        $igInfo = $this->parseInstagram($settings['instagram_handle'] ?? '');
 
-        // 1. Free ongkir / ongkir / jarak / antar
-        if (preg_match('/ongkir|gratis\s*antar|jarak|1[.,]5|delivery|kirim|antar/u', $q)
-            && !preg_match('/cara\s*(pesan|pesen|order)/u', $q)) {
-            return "🚚 **Free Ongkir 99Foods (Maks. {$kmLabel} km)**\n"
-                ."{$settings['free_ongkir_note']}\n\n"
-                ."Tips: Saat checkout di halaman Pre-Order, pilih **Diantar (Delivery)** lalu klik **Bagikan Lokasi GPS Saya** atau tempel link Google Maps agar pengantaran diprioritaskan dari lokasi terdekat.";
+        // 0. Instagram / media sosial / kontak / nomor WA
+        if (preg_match('/instagram|\big\b|sosmed|media\s*sosial|akun\s*99|kontak|hubungi|nomor\s*wa|no\s*wa|whatsapp/u', $q)
+            && !preg_match('/cara\s*(pesan|pesen|order)/u', $q)
+            && !preg_match('/(beli|pesan|pesen|order)\s*(langsung|sekarang|hari ini|dadakan)|tanpa\s*po|gak\s*po|nggak\s*po|ga\s*po|bukan\s*po|non[\s-]?po/u', $q)) {
+            $contactLines = [];
+            if ($igInfo !== null) {
+                $contactLines[] = "• **Instagram:** {$igInfo['handle']} ({$igInfo['url']})";
+            }
+            if ($settings['whatsapp_admin'] !== '') {
+                $contactLines[] = "• **WhatsApp Admin:** {$settings['whatsapp_admin']}";
+            }
+
+            if ($contactLines !== []) {
+                return "Ini dia kontak & sosial media resmi 99Foods ya Kak! 📱\n"
+                    .implode("\n", $contactLines)
+                    ."\n\nBoleh banget di-follow atau langsung chat kalau ada yang mau ditanyain ya Kak!";
+            }
+
+            return "Saat ini info Instagram dan nomor WhatsApp admin belum dicantumkan di pengaturan toko nih Kak 🙏 Nanti begitu diisi sama owner, Mimin langsung infoin di sini ya!";
         }
 
-        // 2. Promo pas PO dibuka
+        // 1. Pesan langsung / non-PO / stok ready hari ini
+        if (preg_match('/(beli|pesan|pesen|order)\s*(langsung|sekarang|hari ini|dadakan)|tanpa\s*po|gak\s*po|nggak\s*po|ga\s*po|bukan\s*po|non[\s-]?po|ready\s*hari\s*ini|dine\s*in/u', $q)) {
+            $poNote = $isOpen && $batch
+                ? " Kebetulan kloter **{$batch->judul}** lagi buka juga nih kalau Kakak mau sekalian ikut PO."
+                : '';
+
+            return "Wah maaf banget Kak, kalau pesan lewat website memang khusus sistem Pre-Order (PO) dulu nih 🙏\n\n"
+                ."Kalau Kakak mau cek apakah ada stok ready hari ini atau beli langsung di lokasi, boleh banget langsung chat {$waText} ya Kak biar langsung dicekin!{$poNote}";
+        }
+
+        // 2. Layanan tidak tersedia / khusus (ojol, luar kota, katering, ubah/batal)
+        if (preg_match('/gofood|grabfood|shopeefood|ojol|luar\s*kota|ekspedisi|jne|jnt|sicepat|katering|catering|ubah\s*pesanan|ganti\s*pesanan|batal|cancel/u', $q)) {
+            return "Maaf ya Kak, untuk layanan itu saat ini belum tersedia di website 99Foods 🙏\n\n"
+                ."Pemesanan online kita khusus lewat halaman Pre-Order (`/preorder`). Kalau Kakak butuh bantuan khusus atau mau tanya langsung, boleh banget hubungi {$waText} ya Kak!";
+        }
+
+        // 3. Free ongkir / ongkir / jarak / antar
+        if (preg_match('/ongkir|gratis\s*antar|jarak|1[.,]5|delivery|kirim|antar|\b\d+\s*km\b/u', $q)
+            && !preg_match('/cara\s*(pesan|pesen|order)/u', $q)) {
+            return "Free ongkir di 99Foods berlaku sampai jarak maksimal **{$kmLabel} km** dari Dapur 99Foods ya Kak! 🚚\n"
+                ."{$settings['free_ongkir_note']}\n\n"
+                ."Kalau rumah Kakak di atas {$kmLabel} km, tenang aja — ongkirnya nanti dikonfirmasi langsung sama admin via WhatsApp sesuai jarak, atau Kakak juga bisa pilih **Pickup Sendiri** pas checkout.";
+        }
+
+        // 4. Promo pas PO dibuka
         if (preg_match('/promo.*(po|buka|dibuka|kloter|open)|(po|buka|dibuka).*(promo|diskon|bonus|gratis)/u', $q)) {
             $statusNote = $isOpen && $batch
-                ? "\n\nKabar baik: Kloter **{$batch->judul}** sedang dibuka sekarang, kamu bisa langsung klaim saat checkout di halaman Pre-Order!"
-                : "\n\nPantau pembukaan kloter berikutnya di halaman Pre-Order ya agar tidak ketinggalan promo pembukaan PO.";
+                ? "\n\nKebetulan kloter **{$batch->judul}** lagi buka sekarang nih Kak, langsung aja ikut sebelum ditutup!"
+                : "\n\nPantau terus halaman Pre-Order ya Kak biar pas kloter berikutnya buka gak ketinggalan promonya!";
 
-            return "🎉 **Promo Saat PO Dibuka**\n{$settings['po_open_promo']}{$statusNote}";
+            return "Ini promo spesial pas PO 99Foods dibuka ya Kak 🎉\n{$settings['po_open_promo']}{$statusNote}";
         }
 
-        // 3. Semua promo 99Foods
+        // 5. Semua promo 99Foods
         if (preg_match('/promo|diskon|voucher|potongan|bonus|hemat|paket/u', $q)) {
             $items = [];
             foreach ($settings['general_promos'] as $idx => $promo) {
@@ -375,85 +440,111 @@ class ChatbotService
                 $items[] = "{$num}. **{$promo['title']}** — {$promo['detail']}";
             }
 
-            return "✨ **Daftar Promo 99Foods Saat Ini**\n"
+            return "Ini daftar promo 99Foods yang lagi jalan sekarang Kak ✨\n"
                 .implode("\n", $items)
-                ."\n\nInfo tambahan promo pembukaan PO:\n{$settings['po_open_promo']}";
+                ."\n\nPlus pas PO buka ada juga: {$settings['po_open_promo']}";
         }
 
-        // 4. Kapan tanggal PO dibuka / jadwal / ready / tutup
+        // 6. Kapan tanggal PO dibuka / jadwal / ready / tutup
         if (preg_match('/kapan|tanggal|jadwal|buka|dibuka|tutup|ready|kloter|open\s*po/u', $q)) {
             if ($batch && $isOpen) {
                 $closeLine = $batch->tutup_order_at
-                    ? "\n• **Batas Tutup Order:** ".$this->formatDateTimeId($batch->tutup_order_at)
+                    ? "\n• **Batas tutup order:** ".$this->formatDateTimeId($batch->tutup_order_at)
                     : '';
                 $noteLine = $batch->catatan ? "\n• **Catatan:** {$batch->catatan}" : '';
 
-                return "📅 **Pre-Order Sedang Dibuka!**\n"
+                return "Kabar baik Kak, PO lagi buka sekarang! 🎉\n"
                     ."• **Kloter:** {$batch->judul}\n"
-                    .'• **Jadwal Ready & Pengantaran:** '.$this->formatBatchWindow($batch)
+                    .'• **Jadwal ready & pengantaran:** '.$this->formatBatchWindow($batch)
                     .$closeLine
                     .$noteLine
-                    ."\n\nYuk langsung pilih menu di halaman Pre-Order sebelum batas tutup order berakhir!";
+                    ."\n\nYuk langsung pilih menunya di halaman Pre-Order sebelum tutup ya Kak!";
             }
 
             if ($batch) {
-                return "📅 **Info Jadwal Pre-Order**\n"
-                    ."Kloter **{$batch->judul}** sudah melewati batas pemesanan.\n"
-                    .'• **Jadwal Ready kloter ini:** '.$this->formatBatchWindow($batch)
-                    ."\n\nNantikan pembukaan kloter PO berikutnya langsung di halaman Pre-Order 99Foods ya!";
+                return "Untuk kloter **{$batch->judul}** batas ordernya udah tutup nih Kak 🙏\n"
+                    .'Jadwal ready kloter ini di '.$this->formatBatchWindow($batch)
+                    .". Nantikan pembukaan kloter PO berikutnya di halaman Pre-Order 99Foods ya Kak!";
             }
 
-            return "📅 **Info Jadwal Pre-Order**\n"
-                ."Saat ini belum ada kloter Pre-Order yang sedang dibuka. Pantau terus halaman Pre-Order 99Foods untuk tanggal pembukaan kloter berikutnya ya!";
+            return "Saat ini belum ada kloter PO yang lagi buka nih Kak 🙏 Pantau terus halaman Pre-Order 99Foods buat info pembukaan kloter berikutnya ya, atau boleh chat {$waText} kalau mau tanya stok ready hari ini!";
         }
 
-        // 5. Cara pesan / bayar / QRIS / COD
-        if (preg_match('/cara|pesan|pesen|order|beli|bayar|qris|cod|checkout|pickup/u', $q)) {
-            return "🛒 **Cara Pesan Pre-Order di 99Foods**\n"
-                ."1. Buka halaman **Pre-Order** (`/preorder`) dan pilih menu + jumlah porsi.\n"
-                ."2. Klik **Lanjut Pre-Order**, lalu pilih **Diantar (Delivery)** *(free ongkir maks. {$kmLabel} km)* atau **Pickup Sendiri**.\n"
-                ."3. Khusus Delivery, klik **Bagikan Lokasi GPS Saya** atau tempel link Google Maps + patokan rumah.\n"
-                ."4. Isi **Nama** & **Nomor WhatsApp** aktif.\n"
-                ."5. Pilih pembayaran **QRIS (99 FOODS QR)** lalu unggah bukti bayar, atau **COD** (bayar tunai saat diterima).\n"
-                ."6. Selesai! Kamu langsung mendapat halaman status pesanan real-time.";
+        // 7. Cara pesan / bayar / QRIS / COD
+        if (preg_match('/cara|pesan|pesen|order|beli|bayar|qris|cod|checkout|pickup|transfer|dana|ovo|gopay|shopeepay/u', $q)) {
+            return "Gampang banget Kak cara pesan di 99Foods:\n"
+                ."1. Buka halaman **Pre-Order** (`/preorder`), pilih menu & jumlah porsinya.\n"
+                ."2. Klik **Lanjut Pre-Order**, pilih **Diantar (Delivery)** *(free ongkir maks. {$kmLabel} km)* atau **Pickup Sendiri**.\n"
+                ."3. Kalau diantar, klik **Bagikan Lokasi GPS Saya** atau tempel link Google Maps + patokan rumah.\n"
+                ."4. Isi nama & nomor WhatsApp aktif.\n"
+                ."5. Pilih bayar lewat **QRIS (99 FOODS QR)** (bisa semua m-banking & e-wallet, lalu unggah bukti bayar) atau **COD** tunai pas diterima.\n\n"
+                ."Beres deh, nanti langsung dapat halaman status pesanan real-time!";
         }
 
-        // 6. Menu & harga
-        if (preg_match('/menu|harga|jual|dimsum|cireng|minuman|kopi|teh|makanan/u', $q)) {
+        // 8. Menu & harga
+        if (preg_match('/menu|harga|jual|dimsum|cireng|minuman|kopi|teh|makanan|99foods|99\s*foods/u', $q)) {
             if ($snapshot['menus'] !== []) {
                 $menuLines = array_map(function ($m) {
                     $harga = 'Rp'.number_format((float) $m->harga_jual, 0, ',', '.');
+
                     return "• **{$m->nama}** ({$m->kategori}) — {$harga}";
                 }, array_slice($snapshot['menus'], 0, 8));
 
-                return "🥟 **Menu Pre-Order 99Foods Saat Ini**\n"
+                return "Ini menu Pre-Order 99Foods yang tersedia sekarang Kak 🥟\n"
                     .implode("\n", $menuLines)
-                    ."\n\nSemua menu di atas bisa langsung kamu pesan di halaman Pre-Order!";
+                    ."\n\nKalau mau lihat detail atau langsung pesan, tinggal buka halaman Pre-Order aja ya Kak!";
             }
         }
 
-        // 7. Sapaan / pertanyaan umum
-        $statusLine = $batch && $isOpen
-            ? "Saat ini kloter **{$batch->judul}** sedang **BUKA** (Ready: ".$this->formatBatchWindow($batch).').'
-            : 'Saat ini belum ada kloter PO aktif, pantau terus jadwal pembukaan berikutnya di halaman Pre-Order.';
+        // 9. Sapaan ringan / ucapan terima kasih
+        if (preg_match('/^(halo|hai|hi|hello|pagi|siang|sore|malam|permisi|kak|min|mimin|ass?alam|makasih|terima\s*kasih|thanks|ok|oke|siap|mantap)\b/u', $q)) {
+            $statusLine = $batch && $isOpen
+                ? "Kebetulan kloter **{$batch->judul}** lagi buka sekarang nih (Ready: ".$this->formatBatchWindow($batch).').'
+                : 'Saat ini belum ada kloter PO yang buka, tapi Kakak tetap bisa tanya-tanya dulu.';
 
-        return "Halo! Saya Asisten 99Foods 👋\n"
-            ."{$statusLine}\n\n"
-            ."Kamu bisa tanya tentang:\n"
-            ."1. **Cara pesan** Pre-Order (QRIS / COD)\n"
-            ."2. **Tanggal PO dibuka** & jadwal pengantaran\n"
-            ."3. **Promo khusus pas PO dibuka**\n"
-            ."4. **Free ongkir maks. {$kmLabel} km**\n"
-            ."5. **Daftar semua promo 99Foods**\n\n"
-            ."Klik salah satu tombol cepat di bawah atau ketik langsung pertanyaanmu ya!";
+            return "Hai Kak! 👋 {$statusLine} Mau tanya soal menu, cara pesan, jadwal PO, promo, atau free ongkir maks. {$kmLabel} km? Chat Mimin aja langsung ya!";
+        }
+
+        // 10. Di luar konteks 99Foods (Hard Refusal santai ala penjual)
+        return "Waduh maaf banget Kak, Mimin cuma bisa bantu info seputar 99Foods aja nih (menu, jadwal PO, cara pesan, promo, sama ongkir) 😅 Ada yang mau ditanyain soal 99Foods?";
     }
 
     private function suggestCta(string $message, array $snapshot): ?array
     {
+        $q = mb_strtolower($message);
+        $waAdmin = $snapshot['settings']['whatsapp_admin'] ?? '';
+        $igInfo = $this->parseInstagram($snapshot['settings']['instagram_handle'] ?? '');
+        $maxKm = (float) ($snapshot['settings']['free_ongkir_max_km'] ?? 1.5);
+
+        // Jika tanya Instagram / IG / sosmed -> tawarkan tombol langsung ke profil IG
+        if ($igInfo !== null && preg_match('/instagram|\big\b|sosmed|media\s*sosial|akun\s*99/u', $q)) {
+            return [
+                'label' => "Buka Instagram {$igInfo['handle']}",
+                'href' => $igInfo['url'],
+            ];
+        }
+
+        $exceedsFreeOngkirKm = false;
+        if (preg_match('/(\d+(?:[.,]\d+)?)\s*km\b/u', $q, $kmMatch)) {
+            $askedKm = (float) str_replace(',', '.', $kmMatch[1]);
+            $exceedsFreeOngkirKm = $askedKm > $maxKm;
+        }
+
+        // Jika tanya beli langsung / non-PO / jarak di atas free ongkir / layanan khusus -> tawarkan tombol WA Admin jika tersedia
+        if ($waAdmin !== '' && ($exceedsFreeOngkirKm || preg_match('/(beli|pesan|pesen|order)\s*(langsung|sekarang|hari ini|dadakan)|tanpa\s*po|gak\s*po|nggak\s*po|ga\s*po|bukan\s*po|non[\s-]?po|ready\s*hari\s*ini|katering|catering|ubah\s*pesanan|batal|cancel|admin|whatsapp|\bwa\b/u', $q))) {
+            $waUrl = $this->buildWhatsAppUrl($waAdmin, 'Halo admin 99Foods, saya mau tanya info stok / pesanan ya.');
+            if ($waUrl !== null) {
+                return [
+                    'label' => 'Chat WhatsApp Admin',
+                    'href' => $waUrl,
+                ];
+            }
+        }
+
         if (!$snapshot['is_open']) {
             return null;
         }
-        $q = mb_strtolower($message);
+
         if (preg_match('/cara|pesan|pesen|order|kapan|jadwal|buka|promo|menu|ongkir/u', $q)) {
             return [
                 'label' => 'Buka Halaman Pre-Order',
@@ -462,6 +553,52 @@ class ChatbotService
         }
 
         return null;
+    }
+
+    private function buildWhatsAppUrl(string $rawPhone, string $text): ?string
+    {
+        $digits = preg_replace('/\D+/', '', $rawPhone);
+        if (!$digits || strlen($digits) < 8) {
+            return null;
+        }
+        if (str_starts_with($digits, '0')) {
+            $digits = '62'.substr($digits, 1);
+        } elseif (!str_starts_with($digits, '62')) {
+            $digits = '62'.$digits;
+        }
+
+        return 'https://wa.me/'.$digits.'?text='.rawurlencode($text);
+    }
+
+    /**
+     * Normalisasi input Instagram (@username, username, atau URL instagram.com/username).
+     *
+     * @return array{handle: string, url: string}|null
+     */
+    private function parseInstagram(string $raw): ?array
+    {
+        $clean = trim($raw);
+        if ($clean === '') {
+            return null;
+        }
+
+        if (preg_match('~instagram\.com/([A-Za-z0-9._]+)~i', $clean, $m)) {
+            $username = trim(ltrim($m[1], '@'), '.');
+            if (in_array(strtolower($username), ['p', 'reel', 'reels', 'stories', 'explore', 'tv'], true)) {
+                return null;
+            }
+        } else {
+            $username = trim(preg_replace('/[^A-Za-z0-9._]/', '', ltrim($clean, '@')), '.');
+        }
+
+        if (!$username || strlen($username) > 60) {
+            return null;
+        }
+
+        return [
+            'handle' => '@'.$username,
+            'url' => 'https://instagram.com/'.$username,
+        ];
     }
 
     /**

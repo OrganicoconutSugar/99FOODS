@@ -95,7 +95,60 @@ class ChatbotTest extends TestCase
         $allPromo = $this->postJson('/api/public/chatbot/message', [
             'message' => 'Ada promo apa saja dari 99Foods?',
         ])->assertOk()->json();
-        $this->assertStringContainsString('Daftar Promo 99Foods', $allPromo['reply']);
+        $this->assertStringContainsString('daftar promo 99Foods', $allPromo['reply']);
+    }
+
+    public function test_chatbot_agent_instructions_enforce_human_persona_and_three_tier_guardrails(): void
+    {
+        $agent = new FoodsCustomerAgent(storeContext: 'DATA TEST');
+        $instructions = (string) $agent->instructions();
+
+        $this->assertStringContainsString('Mimin', $instructions);
+        $this->assertStringContainsString('LARANGAN ANTI-TEMPLATE', $instructions);
+        $this->assertStringContainsString('LAPIS 2', $instructions);
+        $this->assertStringContainsString('LAPIS 3', $instructions);
+        $this->assertStringContainsString('Pre-Order (PO)', $instructions);
+        $this->assertStringContainsString('dikonfirmasi langsung oleh admin via WhatsApp', $instructions);
+    }
+
+    public function test_fallback_handles_non_po_direct_order_and_out_of_scope_politely(): void
+    {
+        config(['ai.providers.gemini.key' => null, 'ai.providers.openai.key' => null, 'ai.providers.groq.key' => null, 'ai.providers.anthropic.key' => null]);
+        $this->seedOpenBatch();
+
+        $this->actingAs($this->owner())
+            ->postJson('/api/preorder/chatbot-settings', [
+                'free_ongkir_max_km' => 1.5,
+                'free_ongkir_note' => 'Free ongkir maks 1,5 km dari Dapur 99Foods.',
+                'po_open_promo' => 'Gratis Es Teh Lemon min. Rp50.000.',
+                'whatsapp_admin' => '081234567890',
+                'general_promos' => [
+                    ['title' => 'Promo Hemat', 'badge' => 'PROMO', 'detail' => 'Paket hemat PO.'],
+                ],
+            ])
+            ->assertOk();
+
+        // 1. Tanya beli langsung tanpa PO -> jelaskan online khusus PO + beri CTA WhatsApp Admin
+        $nonPo = $this->postJson('/api/public/chatbot/message', [
+            'message' => 'Kak bisa beli langsung sekarang gak? Gak mau PO',
+        ])->assertOk()->json();
+        $this->assertStringContainsString('Pre-Order (PO)', $nonPo['reply']);
+        $this->assertStringContainsString('081234567890', $nonPo['reply']);
+        $this->assertStringContainsString('https://wa.me/6281234567890', $nonPo['cta']['href'] ?? '');
+
+        // 2. Tanya jarak > 1,5 km -> beri info konfirmasi ongkir WA + CTA WhatsApp Admin
+        $farKm = $this->postJson('/api/public/chatbot/message', [
+            'message' => 'Rumahku 3 km dari dapur kak, ongkirnya gimana?',
+        ])->assertOk()->json();
+        $this->assertStringContainsString('dikonfirmasi langsung sama admin via WhatsApp', $farKm['reply']);
+        $this->assertStringContainsString('https://wa.me/6281234567890', $farKm['cta']['href'] ?? '');
+
+        // 3. Tanya di luar konteks 99Foods -> tolak halus tanpa jawab topik luar
+        $oos = $this->postJson('/api/public/chatbot/message', [
+            'message' => 'Tolong bikinin kode Python buat sorting angka dong',
+        ])->assertOk()->json();
+        $this->assertStringContainsString('cuma bisa bantu info seputar 99Foods', $oos['reply']);
+        $this->assertNull($oos['cta']);
     }
 
     public function test_public_chatbot_uses_laravel_ai_sdk_agent_when_provider_key_is_configured(): void
@@ -138,16 +191,26 @@ class ChatbotTest extends TestCase
                 'free_ongkir_note' => 'Gratis ongkir area maksimal 1,5 km khusus pelanggan 99Foods.',
                 'po_open_promo' => 'Diskon 10% untuk 15 pemesan pertama saat PO dibuka!',
                 'whatsapp_admin' => '081234567890',
+                'instagram_handle' => 'https://instagram.com/99foods.official/',
                 'general_promos' => [
                     ['title' => 'Diskon Early Bird PO', 'badge' => 'BARU', 'detail' => 'Potongan 10% di hari pertama PO buka.'],
                 ],
             ])
             ->assertOk()
-            ->assertJsonPath('data.po_open_promo', 'Diskon 10% untuk 15 pemesan pertama saat PO dibuka!');
+            ->assertJsonPath('data.po_open_promo', 'Diskon 10% untuk 15 pemesan pertama saat PO dibuka!')
+            ->assertJsonPath('data.instagram_handle', '@99foods.official');
 
         $promoReply = $this->postJson('/api/public/chatbot/message', [
             'message' => 'Promo pas PO dibuka apa?',
         ])->assertOk()->json();
         $this->assertStringContainsString('Diskon 10% untuk 15 pemesan pertama', $promoReply['reply']);
+
+        $igReply = $this->postJson('/api/public/chatbot/message', [
+            'message' => 'Kak IG 99Foods apa ya sama nomor WA-nya?',
+        ])->assertOk()->json();
+        $this->assertStringContainsString('@99foods.official', $igReply['reply']);
+        $this->assertStringContainsString('https://instagram.com/99foods.official', $igReply['reply']);
+        $this->assertStringContainsString('081234567890', $igReply['reply']);
+        $this->assertSame('https://instagram.com/99foods.official', $igReply['cta']['href'] ?? null);
     }
 }

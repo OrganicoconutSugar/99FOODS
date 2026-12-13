@@ -64,6 +64,7 @@ class ChatbotController extends Controller
             'free_ongkir_note' => ['required', 'string', 'max:500'],
             'po_open_promo' => ['required', 'string', 'max:600'],
             'whatsapp_admin' => ['nullable', 'string', 'max:30'],
+            'instagram_handle' => ['nullable', 'string', 'max:80'],
             'general_promos' => ['required', 'array', 'min:1', 'max:10'],
             'general_promos.*.title' => ['required', 'string', 'max:80'],
             'general_promos.*.badge' => ['nullable', 'string', 'max:20'],

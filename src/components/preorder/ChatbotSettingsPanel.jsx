@@ -5,19 +5,18 @@ import { fetchChatbotSettings, updateChatbotSettings } from '../../lib/chatbotAp
 import Card from '../ui/Card'
 import Button from '../ui/Button'
 import Input from '../ui/Input'
-import Badge from '../ui/Badge'
 
 const EMPTY_FORM = {
   free_ongkir_max_km: '1.5',
   free_ongkir_note: '',
   po_open_promo: '',
   whatsapp_admin: '',
+  instagram_handle: '',
   general_promos: [],
 }
 
 export default function ChatbotSettingsPanel() {
   const [form, setForm] = useState(EMPTY_FORM)
-  const [aiProvider, setAiProvider] = useState(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
@@ -26,12 +25,12 @@ export default function ChatbotSettingsPanel() {
     try {
       const res = await fetchChatbotSettings()
       const data = res.data || {}
-      setAiProvider(res.ai_provider || null)
       setForm({
         free_ongkir_max_km: String(data.free_ongkir_max_km ?? '1.5'),
         free_ongkir_note: data.free_ongkir_note || '',
         po_open_promo: data.po_open_promo || '',
         whatsapp_admin: data.whatsapp_admin || '',
+        instagram_handle: data.instagram_handle || '',
         general_promos: Array.isArray(data.general_promos) && data.general_promos.length
           ? data.general_promos
           : [{ title: '', badge: 'PROMO', detail: '' }],
@@ -97,9 +96,12 @@ export default function ChatbotSettingsPanel() {
         free_ongkir_note: form.free_ongkir_note.trim(),
         po_open_promo: form.po_open_promo.trim(),
         whatsapp_admin: form.whatsapp_admin.trim() || null,
+        instagram_handle: form.instagram_handle.trim() || null,
         general_promos: validPromos,
       })
-      setAiProvider(res.ai_provider || null)
+      if (res?.data?.instagram_handle !== undefined) {
+        setForm(f => ({ ...f, instagram_handle: res.data.instagram_handle || '' }))
+      }
       toast.success('Pengaturan promo & chatbot berhasil disimpan!')
     } catch (err) {
       toast.error(err.message || 'Gagal menyimpan pengaturan chatbot')
@@ -122,15 +124,12 @@ export default function ChatbotSettingsPanel() {
               Pengaturan Chatbot Publik &amp; Promo 99Foods
             </h2>
             <p className="text-xs text-gray-500">
-              Chatbot tampil khusus di <strong>Landing Page (/)</strong> dan <strong>Pre-Order (/preorder)</strong>. Jadwal buka PO &amp; menu otomatis diambil live dari database, sedangkan promo &amp; batas free ongkir diatur di sini.
+              Chatbot tampil khusus di <strong>Landing Page (/)</strong> dan <strong>Pre-Order (/preorder)</strong>. Jadwal buka PO &amp; menu otomatis diambil live dari database, sedangkan promo, batas free ongkir, WhatsApp, dan Instagram 99Foods diatur di sini.
             </p>
           </div>
-          <Badge variant={aiProvider ? 'green' : 'blue'}>
-            {aiProvider ? `Laravel AI SDK (${aiProvider.toUpperCase()})` : 'Fallback Database Aktif'}
-          </Badge>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-3">
           <Input
             label="Maksimal Jarak Free Ongkir (km)"
             type="number"
@@ -148,6 +147,14 @@ export default function ChatbotSettingsPanel() {
             placeholder="0812xxxxxxxx"
             value={form.whatsapp_admin}
             onChange={e => setForm(f => ({ ...f, whatsapp_admin: e.target.value }))}
+          />
+          <Input
+            label="Instagram 99Foods (opsional)"
+            type="text"
+            maxLength={80}
+            placeholder="@99foods.id atau link IG"
+            value={form.instagram_handle}
+            onChange={e => setForm(f => ({ ...f, instagram_handle: e.target.value }))}
           />
         </div>
 
